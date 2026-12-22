@@ -22,11 +22,13 @@
 在工作区根目录运行以下命令。命令不联网，也不修改外部服务。
 
 ```sh
-视频制作自动化/setup-local.sh
+视频制作自动化/setup-local.sh  # 缺少 animation/node_modules 时按 package-lock.json 执行 npm ci
 视频制作自动化/check.sh
 视频制作自动化/build.sh
 视频制作自动化/verify.sh
 ```
 
 资产库数据库固定在 `资产库/.local/catalog.sqlite3`，登记源是 `资产库/清单.json`。资产脚本支持 `ASSET_LIBRARY_ROOT`，节目路径支持 `VIDEO_SHOWS_ROOT`，工作区支持 `VIDEO_WORKSPACE_ROOT`。
+
+`setup-local.sh` 只在 HyperFrames 或 GSAP 缺失时准备动画依赖，使用 `animation/.npm` 缓存和 `npm ci --ignore-scripts --no-audit --no-fund`。`animation/node_modules`、npm 缓存、临时 HOME、帧缓存和审片输出均被 `.gitignore` 排除，不会进入本地 Git 提交。
 

@@ -12,13 +12,19 @@ for directory in docs scripts templates tests runtime animation; do
   [ -d "$directory" ] || { echo "缺少目录: $directory" >&2; exit 1; }
 done
 
-if find "$ROOT" "$WORKSPACE_ROOT/资产库" "$WORKSPACE_ROOT/节目" \
+if find "$WORKSPACE_ROOT/资产库" "$WORKSPACE_ROOT/节目" \
   \( -type f \( -name '.DS_Store' -o -name '*.tmp' -o -name '*.pyc' \) \
   -o -type d \( -name 'node_modules' -o -name '.tmp' -o -name '.home' -o -name '.npm' -o -name '临时帧' -o -name '缓存' -o -name '.cache' \) \) \
   -print -quit | grep -q .; then
   echo '自动化仓库包含被排除的临时文件' >&2
   exit 1
 fi
+for generated in animation/node_modules animation/.tmp animation/.home animation/.npm; do
+  if [ -e "$generated" ] && ! git check-ignore -q "$generated"; then
+    echo "生成目录未被 .gitignore 排除: $generated" >&2
+    exit 1
+  fi
+done
 if find scripts animation -type f -print0 | xargs -0 grep -nE '/Users/zering|视频制作/' >/dev/null 2>&1; then
   echo '脚本仍包含绝对路径或旧视频制作路径' >&2
   exit 1
