@@ -3,8 +3,7 @@
   "automation_root": "视频制作自动化",
   "workspace_roots": {
     "asset_library": "资产库",
-    "shows": "节目",
-    "rollback_copy": "视频制作"
+    "shows": "节目"
   },
   "asset_catalog": {
     "manifest": "资产库/清单.json",
@@ -13,7 +12,7 @@
   },
   "migration": {
     "copied_before_edit": true,
-    "old_directory_preserved": true,
+    "historical_source_status": "已移入废纸篓，不作为运行时路径或回滚源",
     "external_services_modified": false
   },
   "excluded_names": [".DS_Store", "node_modules", ".tmp", ".home", ".npm", "临时帧", "缓存"]

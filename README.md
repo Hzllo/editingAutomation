@@ -1,6 +1,6 @@
 # 视频制作自动化
 
-本地视频制作脚本和通用工程。工作区根目录由 `资产库`、`节目` 和本仓库组成，旧的 `视频制作` 目录保留作迁移回滚副本。
+本地视频制作脚本和通用工程。当前 Git 仓库根目录就是 `视频制作自动化`，外部资产库和节目目录通过环境变量接入，旧的 `视频制作` 目录已移入废纸篓，不是运行时依赖或可用回滚源。
 
 ## 迁移映射
 
@@ -22,8 +22,8 @@
 仓库克隆后，Agent 只需先运行 clone-only bootstrap。它会解析相邻工作区根目录，创建空的 `资产库` 和 `节目` 最小目录，按 `animation/package-lock.json` 准备 Node 依赖，并搜索可用的 Pillow 路径；它不会生成清单、原片、成片或其它生产资产。
 
 ```sh
-git clone <repository-url> editingAutomation
-cd editingAutomation/视频制作自动化
+git clone <repository-url> 视频制作自动化
+cd 视频制作自动化
 ./setup-local.sh clone-only
 ./build.sh
 ```
@@ -33,7 +33,7 @@ cd editingAutomation/视频制作自动化
 接入已有资产库和节目目录时，使用环境变量，不把机器绝对路径写进脚本：
 
 ```sh
-export VIDEO_WORKSPACE_ROOT="$PWD"
+export VIDEO_WORKSPACE_ROOT="$PWD/.."
 export ASSET_LIBRARY_ROOT="/path/to/asset-library"
 export VIDEO_SHOWS_ROOT="/path/to/shows"
 ./setup-local.sh full-workspace
@@ -54,4 +54,6 @@ export VIDEO_SHOWS_ROOT="/path/to/shows"
 资产库数据库固定在 `资产库/.local/catalog.sqlite3`，登记源是 `资产库/清单.json`。资产脚本支持 `ASSET_LIBRARY_ROOT`，节目路径支持 `VIDEO_SHOWS_ROOT`，工作区支持 `VIDEO_WORKSPACE_ROOT`。
 
 `setup-local.sh` 只在 HyperFrames 或 GSAP 缺失时准备动画依赖，使用 `animation/.npm` 缓存和 `npm ci --ignore-scripts --no-audit --no-fund`。
+
+迁移映射中的 `视频制作/...` 仅是历史来源记录，旧目录已移入废纸篓，克隆后的仓库不需要恢复它。
 
