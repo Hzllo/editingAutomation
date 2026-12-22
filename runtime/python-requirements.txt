@@ -1,0 +1,2 @@
+# Optional local dependency used by animation/compose.py and animation/verify.py.
+Pillow>=9.0

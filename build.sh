@@ -2,6 +2,26 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-"$ROOT/setup-local.sh"
-"$ROOT/check.sh"
-printf '本地构建检查通过\n'
+MODE=${1:-clone-only}
+case "$MODE" in
+  clone-only)
+    "$ROOT/setup-local.sh" clone-only
+    ;;
+  --full|full-workspace)
+    "$ROOT/setup-local.sh" full-workspace
+    ;;
+  *)
+    echo "用法: $0 [clone-only|--full]" >&2
+    exit 64
+    ;;
+esac
+
+cd "$ROOT"
+python3 -m py_compile scripts/*.py scripts/audio/*.py tests/*.py animation/*.py
+sh -n setup-local.sh check.sh build.sh verify.sh animation/*.sh
+tests/test_bootstrap.sh
+PYTHONPATH="$ROOT/scripts" python3 -m unittest -v tests/test_catalog.py
+if [ "$MODE" != clone-only ]; then
+  "$ROOT/check.sh"
+fi
+printf '代码构建通过 (%s)\n' "$MODE"

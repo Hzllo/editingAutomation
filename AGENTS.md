@@ -11,5 +11,13 @@
 - `animation/` 保存可复用的动画工程源码，不保存渲染缓存或节目成片。
 - `runtime/manifest.json` 记录工作区迁移边界。
 
-不要把原片、成片、节目锁文件或资产库清单复制进本仓库。首次运行 `setup-local.sh` 会按照 `animation/package-lock.json` 在 `animation/node_modules` 准备 HyperFrames 和 GSAP，npm 缓存、临时 HOME 和渲染帧都留在被 `.gitignore` 排除的目录中。不要上传、发布或配置远程 Git 地址。
+## 首次操作
+
+从 Git 克隆后第一条命令是 `./setup-local.sh clone-only`。它会解析 `VIDEO_WORKSPACE_ROOT`、`ASSET_LIBRARY_ROOT` 和 `VIDEO_SHOWS_ROOT`，创建空资产库/节目最小结构，按 `animation/package-lock.json` 准备 HyperFrames/GSAP，并检查 Pillow 的可用路径；它不制造任何生产资产。
+
+接着运行 `./build.sh` 完成 clone-only 代码构建。资产接入后再运行 `./setup-local.sh full-workspace`、`./check.sh`，需要完整节目渲染时显式运行 `./animation/render.sh` 和 `./verify.sh`。
+
+缺少资产、FFmpeg、ffprobe、whisper.cpp、模型或 Pillow 时，先看 bootstrap 输出的缺项、搜索路径和下一步命令。允许设置 `VIDEO_PYTHON_USER_SITE`、`VIDEO_PYTHONPATH` 或将 Pillow 安装到仓库内 `.python`，禁止写入用户绝对路径，禁止自动生成生产素材。
+
+不要把原片、成片、节目锁文件或资产库清单复制进本仓库。npm 缓存、临时 HOME、渲染帧和审片输出都留在被 `.gitignore` 排除的目录中。不要上传、发布或配置远程 Git 地址。
 

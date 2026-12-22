@@ -17,18 +17,41 @@
 
 动画试验的 v03 审片成片和记录已归档到对应节目目录。新仓库不包含渲染缓存、依赖安装目录或审片输出。
 
-## 本地命令
+## Agent 初始化
 
-在工作区根目录运行以下命令。命令不联网，也不修改外部服务。
+仓库克隆后，Agent 只需先运行 clone-only bootstrap。它会解析相邻工作区根目录，创建空的 `资产库` 和 `节目` 最小目录，按 `animation/package-lock.json` 准备 Node 依赖，并搜索可用的 Pillow 路径；它不会生成清单、原片、成片或其它生产资产。
 
 ```sh
-视频制作自动化/setup-local.sh  # 缺少 animation/node_modules 时按 package-lock.json 执行 npm ci
-视频制作自动化/check.sh
-视频制作自动化/build.sh
-视频制作自动化/verify.sh
+git clone <repository-url> editingAutomation
+cd editingAutomation/视频制作自动化
+./setup-local.sh clone-only
+./build.sh
 ```
+
+`build.sh` 默认是 clone-only 代码构建，只做依赖准备、Python/ shell 语法检查和不依赖生产资产的单测。缺少外部资产时它仍可完成，提示会列出搜索路径、下一步命令和 full-workspace 的入口。
+
+接入已有资产库和节目目录时，使用环境变量，不把机器绝对路径写进脚本：
+
+```sh
+export VIDEO_WORKSPACE_ROOT="$PWD"
+export ASSET_LIBRARY_ROOT="/path/to/asset-library"
+export VIDEO_SHOWS_ROOT="/path/to/shows"
+./setup-local.sh full-workspace
+./check.sh
+```
+
+`full-workspace` 要求资产库提供 `清单.json`、FFmpeg、ffprobe、whisper-cli 和 `ggml-small-q5_1.bin`。缺少其中任何一项会以退出码 2 结束并给出搜索路径及补齐命令，bootstrap 不会凭空创建生产资产；Pillow 缺失时可按 `runtime/python-requirements.txt` 安装到仓库内 `.python`，或设置 `VIDEO_PYTHON_USER_SITE` / `VIDEO_PYTHONPATH`。
+
+完整动画渲染和节目验片属于显式操作：
+
+```sh
+./animation/render.sh
+./verify.sh
+```
+
+`verify.sh` 会执行 full-workspace 构建、资产清单检查、单测、脚本语法检查和无远程 Git 检查。`animation/node_modules`、`.python`、npm 缓存、临时 HOME、帧缓存和审片输出均被 `.gitignore` 排除，不会进入本地 Git 提交。
 
 资产库数据库固定在 `资产库/.local/catalog.sqlite3`，登记源是 `资产库/清单.json`。资产脚本支持 `ASSET_LIBRARY_ROOT`，节目路径支持 `VIDEO_SHOWS_ROOT`，工作区支持 `VIDEO_WORKSPACE_ROOT`。
 
-`setup-local.sh` 只在 HyperFrames 或 GSAP 缺失时准备动画依赖，使用 `animation/.npm` 缓存和 `npm ci --ignore-scripts --no-audit --no-fund`。`animation/node_modules`、npm 缓存、临时 HOME、帧缓存和审片输出均被 `.gitignore` 排除，不会进入本地 Git 提交。
+`setup-local.sh` 只在 HyperFrames 或 GSAP 缺失时准备动画依赖，使用 `animation/.npm` 缓存和 `npm ci --ignore-scripts --no-audit --no-fund`。
 

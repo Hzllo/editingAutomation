@@ -1,5 +1,6 @@
 """资产库索引的无落盘自测，运行后只在临时目录创建 SQLite 文件。"""
 from pathlib import Path
+import os
 import sqlite3
 import subprocess
 import sys
@@ -17,6 +18,7 @@ class CatalogIndexTest(unittest.TestCase):
         self.root = Path(self.temp.name)
         (self.root / "source.js").write_text("物流 truck", encoding="utf-8")
         (self.root / "preview.png").write_bytes(b"preview")
+        (self.root / "清单.json").write_text("[]", encoding="utf-8")
         self.rows = {
             "TRK001@v01": {
                 "ref": "TRK001@v01", "use": "载具", "tags": ["货车", "物流"],
@@ -56,7 +58,8 @@ class CatalogIndexTest(unittest.TestCase):
     def test_cli_missing_item_error(self):
         result = subprocess.run(
             ["python3", str(SCRIPTS / "catalog.py"), "find", "--query", "不存在"],
-            cwd=SCRIPTS, text=True, capture_output=True,
+            cwd=SCRIPTS, env={**os.environ, "ASSET_LIBRARY_ROOT": str(self.root)},
+            text=True, capture_output=True,
         )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("缺项", result.stderr)
