@@ -1,0 +1,26 @@
+# Local caches and generated files
+.DS_Store
+__pycache__/
+*.py[cod]
+.tmp/
+.home/
+.npm/
+.cache/
+node_modules/
+animation/.tmp/
+animation/.home/
+animation/.npm/
+animation/node_modules/
+animation/交付/
+animation/核验/
+
+# Local rendering state and media outputs
+animation/scene/.hyperframes/
+*.mp4
+*.mov
+*.wav
+*.aiff
+*.png
+*.jpg
+*.jpeg
+
