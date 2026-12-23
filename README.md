@@ -1,6 +1,50 @@
 # 视频制作自动化
 
-本地视频制作脚本和通用工程。当前 Git 仓库根目录就是 `视频制作自动化`，外部资产库和节目目录通过环境变量接入，旧的 `视频制作` 目录已移入废纸篓，不是运行时依赖或可用回滚源。
+先读[制作流程](docs/制作流程.md)。个人、单个 Agent 或多人协作共用同一份[制作单](templates/制作单模板.md)。进度、文件位置和验收结论都写入节目目录。无需特定角色、客户端、插件或聊天历史。默认交付本地审片版。
+
+## 开始与接手
+
+- 新节目先初始化，再运行下方建单示例。用本期日期和议题替换示例名。
+- 续作先打开本期制作单，核对版本、文件和上次验收记录，从未完成的步骤继续。换机器时还需接入原节目及对应版本的素材。仓库本身只包含规范、工具和样例源码。
+
+## 环境初始化
+
+准备 Git、POSIX shell、uv 和 Node.js/npm。所有命令从本仓库根目录运行。默认使用相邻的 `../资产库` 和 `../节目`。自定义目录时，在首次初始化前显式导出三个变量，路径换成本机实际值。
+
+```sh
+export VIDEO_WORKSPACE_ROOT="$PWD/.."
+export ASSET_LIBRARY_ROOT="$VIDEO_WORKSPACE_ROOT/资产库"
+export VIDEO_SHOWS_ROOT="$VIDEO_WORKSPACE_ROOT/节目"
+```
+
+```sh
+./setup-local.sh clone-only
+./build.sh
+```
+
+首次准备依赖可能需要网络。初始化创建缺少的目录，按锁文件准备依赖。Python 只使用 uv 管理的 `.local/.venv` 和 `.local/uv-cache`。动画依赖缺失时用 `animation/.npm` 缓存执行 `npm ci --ignore-scripts --no-audit --no-fund`。代码构建不需要生产素材，检查成功后仍需留意缺项提示。
+
+## 新建制作单
+
+```sh
+show="${VIDEO_SHOWS_ROOT:-${VIDEO_WORKSPACE_ROOT:-..}/节目}/2026-01-01-示例议题"
+mkdir "$show" && cp templates/制作单模板.md "$show/制作单.md"
+```
+
+目录已存在时停止新建，核对已有文件。各阶段的输出和返修规则见[制作流程](docs/制作流程.md)。
+
+## 接入素材与验证
+
+接入外部资产库的 `清单.json`、索引和登记文件。粗剪需要在 `资产库/脚本/.local/` 或 `VIDEO_LOCAL_TOOLS` 指定的目录中备齐 FFmpeg、ffprobe、whisper-cli 和 `ggml-small-q5_1.bin`。初始化不会生成这些文件。
+
+```sh
+./setup-local.sh full-workspace
+./check.sh
+```
+
+- 初始化缺项时按提示检查搜索路径，完整模式缺项退出码为 2。资产检索和锁定见[资产管理规范](docs/资产管理规范.md)。
+- `./build.sh --full` 包含资产检查和单测。使用默认相邻目录的无远端本地仓库还可以运行 `./verify.sh` 检查迁移结构、缓存和 Git 配置。
+- `./animation/render.sh` 只渲染[指定动画样例](docs/动画制作规范.md)。新节目使用自己的工程，按[审片验收规范](docs/审片验收规范.md)核对实际输出。仓库构建结果不能代替成片验收。
 
 ## 迁移映射
 
@@ -16,46 +60,6 @@
 | `视频制作/节目` | `节目/` | 复制原片、成片、工程、清单和锁文件 |
 
 动画试验的 v03 审片成片和记录已归档到对应节目目录。新仓库不包含渲染缓存、依赖安装目录或审片输出。
-
-## Agent 初始化
-
-仓库克隆后，Agent 只需先运行 clone-only bootstrap。它会解析相邻工作区根目录，创建空的 `资产库` 和 `节目` 最小目录，按 `animation/package-lock.json` 准备 Node 依赖，并搜索可用的 Pillow 路径；它不会生成清单、原片、成片或其它生产资产。
-
-```sh
-git clone <repository-url> 视频制作自动化
-cd 视频制作自动化
-./setup-local.sh clone-only
-./build.sh
-```
-
-`build.sh` 默认是 clone-only 代码构建，只做依赖准备、Python/ shell 语法检查和不依赖生产资产的单测。缺少外部资产时它仍可完成，提示会列出搜索路径、下一步命令和 full-workspace 的入口。
-
-接入已有资产库和节目目录时，使用环境变量，不把机器绝对路径写进脚本：
-
-```sh
-export VIDEO_WORKSPACE_ROOT="$PWD/.."
-export ASSET_LIBRARY_ROOT="/path/to/asset-library"
-export VIDEO_SHOWS_ROOT="/path/to/shows"
-./setup-local.sh full-workspace
-./check.sh
-```
-
-项目 Python 由 uv 固定在 `.local/.venv`，缓存固定在 `.local/uv-cache`。所有入口都使用该解释器，不探测或写入用户 site-packages。`setup-local.sh` 可重复运行，会执行 `uv sync` 同步 `pyproject.toml` 和 `uv.lock`。
-
-`full-workspace` 要求资产库提供 `清单.json`、FFmpeg、ffprobe、whisper-cli 和 `ggml-small-q5_1.bin`。缺少其中任何一项会以退出码 2 结束并给出搜索路径及补齐命令，bootstrap 不会凭空创建生产资产。
-
-完整动画渲染和节目验片属于显式操作：
-
-```sh
-./animation/render.sh
-./verify.sh
-```
-
-`verify.sh` 会执行 full-workspace 构建、资产清单检查、单测、脚本语法检查和无远程 Git 检查。`.local`、`animation/node_modules`、`.python`、npm 缓存、临时 HOME、帧缓存和审片输出均被 `.gitignore` 排除，不会进入本地 Git 提交。
-
-资产库数据库固定在 `资产库/.local/catalog.sqlite3`，登记源是 `资产库/清单.json`。资产脚本支持 `ASSET_LIBRARY_ROOT`，节目路径支持 `VIDEO_SHOWS_ROOT`，工作区支持 `VIDEO_WORKSPACE_ROOT`。编辑 Bot 调用资产检索时先运行 `./setup-local.sh clone-only`，再使用 `./.local/.venv/bin/python scripts/catalog.py find ...`。
-
-`setup-local.sh` 只在 HyperFrames 或 GSAP 缺失时准备动画依赖，使用 `animation/.npm` 缓存和 `npm ci --ignore-scripts --no-audit --no-fund`。
 
 迁移映射中的 `视频制作/...` 仅是历史来源记录，旧目录已移入废纸篓，克隆后的仓库不需要恢复它。
 
