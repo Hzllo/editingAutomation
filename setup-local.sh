@@ -14,6 +14,20 @@ LOCAL_TOOLS_ROOT=${VIDEO_LOCAL_TOOLS:-$ASSET_LIBRARY_ROOT/脚本/.local}
 WHISPER_MODEL=${WHISPER_MODEL_PATH:-$LOCAL_TOOLS_ROOT/ggml-small-q5_1.bin}
 MODE=${1:-clone-only}
 
+path_inside_repo() {
+  case "$1" in
+    "$ROOT"|"$ROOT"/*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+for external_path in "$WORKSPACE_ROOT" "$ASSET_LIBRARY_ROOT" "$SHOWS_ROOT"; do
+  if path_inside_repo "$external_path"; then
+    echo "外部工作区不能位于自动化仓库内: $external_path" >&2
+    exit 64
+  fi
+done
+
 case "$MODE" in
   clone-only|full-workspace) ;;
   *)

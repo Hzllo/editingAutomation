@@ -14,4 +14,14 @@ VIDEO_SHOWS_ROOT="$TEMP_ROOT/节目" \
 [ -d "$TEMP_ROOT/外部资产库/生成素材" ]
 [ -d "$TEMP_ROOT/节目" ]
 grep -q '缺少资产清单' "$TEMP_ROOT/setup.log"
+
+if VIDEO_WORKSPACE_ROOT="$ROOT" \
+  ASSET_LIBRARY_ROOT="$ROOT/资产库-错误位置" \
+  VIDEO_SHOWS_ROOT="$ROOT/节目-错误位置" \
+  "$ROOT/setup-local.sh" clone-only >"$TEMP_ROOT/inside-repo.log" 2>&1; then
+  echo 'setup-local.sh 应拒绝仓库内的外部目录' >&2
+  exit 1
+fi
+grep -q '外部工作区不能位于自动化仓库内' "$TEMP_ROOT/inside-repo.log"
+
 printf 'clone-only 空工作区 bootstrap 自测通过\n'
