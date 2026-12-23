@@ -22,7 +22,7 @@ export VIDEO_SHOWS_ROOT="$VIDEO_WORKSPACE_ROOT/节目"
 ./build.sh
 ```
 
-首次准备依赖可能需要网络。初始化创建缺少的外部目录，按锁文件准备依赖。视频脚本使用仓库内 `.local/.venv`，音频组件共用外部 `资产库/音频/人声预设/v01/.local/python`，其中包含 `deep-filter` 和 F5-TTS。F5-TTS 只在 `full-workspace` 初始化时安装，不在初始化阶段下载模型权重，首次合成时才从 Hugging Face 懒加载。动画依赖缺失时用 `animation/.npm` 缓存执行 `npm ci --ignore-scripts --no-audit --no-fund`。代码构建不需要生产素材，检查成功后仍需留意缺项提示。脚本会拒绝把 `资产库` 或 `节目` 放进自动化仓库。
+首次准备依赖可能需要网络。初始化创建缺少的外部目录，按锁文件准备依赖。视频脚本使用仓库内 `.local/.venv`，所有外部 CLI、模型和 F5-TTS 环境统一放在外部 `资产库/.local`。`full-workspace` 会下载 F5-TTS 模型、Vocos 和项目级 Blender CLI，模型不会写入用户全局缓存。动画依赖缺失时用 `animation/.npm` 缓存执行 `npm ci --ignore-scripts --no-audit --no-fund`。代码构建不需要生产素材，检查成功后仍需留意缺项提示。脚本会拒绝把 `资产库` 或 `节目` 放进自动化仓库。
 
 F5-TTS 是默认人声合成入口，适合当前内部培训审片。参考音频、参考文本、目标文本文件和输出目录按顺序传入：
 
@@ -33,6 +33,8 @@ F5-TTS 是默认人声合成入口，适合当前内部培训审片。参考音�
 ```
 
 当前基础模型权重按 CC-BY-NC 使用，仅用于内部培训。
+
+外部工具统一位于 `资产库/.local`。项目级 `blender-cli` 技能位于 `.agents/skills/blender-cli/SKILL.md`，随仓库提交，不安装到 Agent 全局技能目录。
 
 ## 新建制作单
 
@@ -45,7 +47,7 @@ mkdir "$show" && cp templates/制作单模板.md "$show/制作单.md"
 
 ## 接入素材与验证
 
-接入外部资产库的 `清单.json`、索引和登记文件。粗剪需要在 `资产库/脚本/.local/` 或 `VIDEO_LOCAL_TOOLS` 指定的目录中备齐 FFmpeg、ffprobe、whisper-cli 和 `ggml-small-q5_1.bin`。初始化不会生成这些文件。
+接入外部资产库的 `清单.json`、索引和登记文件。粗剪需要在 `资产库/.local/` 或 `VIDEO_LOCAL_TOOLS` 指定的目录中备齐 FFmpeg、ffprobe、whisper-cli 和 `ggml-small-q5_1.bin`。初始化不会生成这些文件。
 
 ```sh
 ./setup-local.sh full-workspace

@@ -10,12 +10,14 @@ export UV_CACHE_DIR PYTHONNOUSERSITE=1
 ASSET_LIBRARY_ROOT=${ASSET_LIBRARY_ROOT:-$WORKSPACE_ROOT/资产库}
 SHOWS_ROOT=${VIDEO_SHOWS_ROOT:-$WORKSPACE_ROOT/节目}
 ANIMATION_ROOT=$ROOT/animation
-LOCAL_TOOLS_ROOT=${VIDEO_LOCAL_TOOLS:-$ASSET_LIBRARY_ROOT/脚本/.local}
+LOCAL_TOOLS_ROOT=${VIDEO_LOCAL_TOOLS:-$ASSET_LIBRARY_ROOT/.local}
 WHISPER_MODEL=${WHISPER_MODEL_PATH:-$LOCAL_TOOLS_ROOT/ggml-small-q5_1.bin}
-VOICE_PRESET_ROOT=${VOICE_PRESET_ROOT:-$ASSET_LIBRARY_ROOT/音频/人声预设/v01}
-VOICE_LOCAL_ROOT=$VOICE_PRESET_ROOT/.local
-VOICE_PYTHON=$VOICE_LOCAL_ROOT/python
+F5_ROOT=${F5_TTS_ROOT:-$LOCAL_TOOLS_ROOT/f5-tts}
+F5_HF_HOME=${F5_HF_HOME:-$LOCAL_TOOLS_ROOT/huggingface}
 F5_TTS_VERSION=${F5_TTS_VERSION:-1.2.0}
+BLENDER_VERSION=${BLENDER_VERSION:-4.5.18}
+BLENDER_ROOT=$LOCAL_TOOLS_ROOT/blender-$BLENDER_VERSION
+BLENDER_BIN=${BLENDER_BIN:-$LOCAL_TOOLS_ROOT/blender}
 MODE=${1:-clone-only}
 
 path_inside_repo() {
@@ -43,7 +45,7 @@ esac
 mkdir -p "$ASSET_LIBRARY_ROOT" "$ASSET_LIBRARY_ROOT/.local" \
   "$ASSET_LIBRARY_ROOT/生成素材" "$ASSET_LIBRARY_ROOT/音频" \
   "$ASSET_LIBRARY_ROOT/参考" "$ASSET_LIBRARY_ROOT/模板" "$ASSET_LIBRARY_ROOT/脚本" \
-  "$ASSET_LIBRARY_ROOT/音频/人声预设" "$VOICE_LOCAL_ROOT" "$SHOWS_ROOT"
+  "$ASSET_LIBRARY_ROOT/音频/人声预设" "$LOCAL_TOOLS_ROOT" "$SHOWS_ROOT"
 
 command -v uv >/dev/null 2>&1 || {
   echo '缺少 uv，请先安装 uv；不会回退到系统 Python' >&2
@@ -128,28 +130,83 @@ if [ "$MODE" = full-workspace ]; then
     note_missing "whisper 模型 ggml-small-q5_1.bin" "$WHISPER_MODEL" \
       "接入已登记模型后重试，不要在 bootstrap 中自动生成生产资产"
 
-  if [ ! -x "$VOICE_PYTHON/bin/python" ]; then
-    if uv venv "$VOICE_PYTHON" --python "${VIDEO_VOICE_PYTHON_VERSION:-3.12}" >/dev/null 2>&1; then
-      echo "创建共享音频环境: $VOICE_PYTHON"
+  if [ ! -x "$F5_ROOT/bin/python" ]; then
+    if uv venv "$F5_ROOT" --python "${VIDEO_VOICE_PYTHON_VERSION:-3.12}" >/dev/null 2>&1; then
+      echo "创建共享音频环境: $F5_ROOT"
     else
-      note_missing "共享音频 Python 环境" "$VOICE_PYTHON" \
+      note_missing "共享音频 Python 环境" "$F5_ROOT" \
         "检查 uv 和 Python 版本后重试: $0 full-workspace"
     fi
   fi
-  if [ -x "$VOICE_PYTHON/bin/python" ] && \
-     ! "$VOICE_PYTHON/bin/python" -c 'import f5_tts' >/dev/null 2>&1; then
-    if UV_CACHE_DIR="$UV_CACHE_DIR" uv pip install --python "$VOICE_PYTHON/bin/python" \
+  if [ -x "$F5_ROOT/bin/python" ] && \
+     ! "$F5_ROOT/bin/python" -c 'import f5_tts' >/dev/null 2>&1; then
+    if UV_CACHE_DIR="$UV_CACHE_DIR" uv pip install --python "$F5_ROOT/bin/python" \
       "f5-tts==$F5_TTS_VERSION" >/dev/null; then
       echo "安装共享音频组件: f5-tts==$F5_TTS_VERSION"
     else
-      note_missing "F5-TTS $F5_TTS_VERSION" "$VOICE_PYTHON" \
+      note_missing "F5-TTS $F5_TTS_VERSION" "$F5_ROOT" \
         "联网后重试: $0 full-workspace"
     fi
   fi
-  if [ ! -x "$VOICE_PYTHON/bin/f5-tts_infer-cli" ]; then
-    note_missing "F5-TTS 推理入口" "$VOICE_PYTHON/bin/f5-tts_infer-cli" \
+  if [ ! -x "$F5_ROOT/bin/f5-tts_infer-cli" ]; then
+    note_missing "F5-TTS 推理入口" "$F5_ROOT/bin/f5-tts_infer-cli" \
       "运行: $0 full-workspace"
   fi
+  if [ -x "$F5_ROOT/bin/python" ] && [ -x "$F5_ROOT/bin/f5-tts_infer-cli" ] && \
+     [ ! -f "$F5_HF_HOME/.f5-models-ready" ]; then
+    mkdir -p "$F5_HF_HOME"
+    if HF_HOME="$F5_HF_HOME" "$F5_ROOT/bin/python" -c \
+      'from huggingface_hub import snapshot_download; snapshot_download("SWivid/F5-TTS", allow_patterns=["F5TTS_v1_Base/*", "README.md", ".gitattributes"]); snapshot_download("charactr/vocos-mel-24khz")'; then
+      : > "$F5_HF_HOME/.f5-models-ready"
+      echo "F5-TTS 模型已下载到: $F5_HF_HOME"
+    else
+      note_missing "F5-TTS 模型和 Vocos" "$F5_HF_HOME" \
+        "联网后重试: $0 full-workspace"
+    fi
+  fi
+  if [ ! -x "$BLENDER_BIN" ]; then
+    case "$(uname -s):$(uname -m)" in
+      Darwin:arm64)
+        blender_tmp=$(mktemp -d "${TMPDIR:-/tmp}/blender.XXXXXX")
+        blender_dmg="$blender_tmp/blender-$BLENDER_VERSION.dmg"
+        blender_sum="$blender_tmp/blender-$BLENDER_VERSION.sha256"
+        blender_url="https://download.blender.org/release/Blender4.5/blender-$BLENDER_VERSION-macos-arm64.dmg"
+        blender_sum_url="https://download.blender.org/release/Blender4.5/blender-$BLENDER_VERSION.sha256"
+        if curl -fsSL "$blender_url" -o "$blender_dmg" && \
+           curl -fsSL "$blender_sum_url" -o "$blender_sum"; then
+          expected=$(awk '$2 == "blender-'"$BLENDER_VERSION"'-macos-arm64.dmg" {print $1}' "$blender_sum")
+          actual=$(shasum -a 256 "$blender_dmg" | awk '{print $1}')
+          if [ -n "$expected" ] && [ "$expected" = "$actual" ]; then
+            mount_point="$blender_tmp/mount"
+            mkdir -p "$mount_point" "$BLENDER_ROOT"
+            if hdiutil attach -nobrowse -readonly "$blender_dmg" -mountpoint "$mount_point" >/dev/null && \
+               ditto "$mount_point/Blender.app" "$BLENDER_ROOT/Blender.app" && \
+               hdiutil detach "$mount_point" >/dev/null; then
+              cat > "$BLENDER_BIN" <<EOF
+#!/bin/sh
+exec "$BLENDER_ROOT/Blender.app/Contents/MacOS/Blender" "\$@"
+EOF
+              chmod +x "$BLENDER_BIN"
+              echo "Blender CLI 已安装到: $BLENDER_BIN"
+            else
+              note_missing "Blender CLI" "$BLENDER_BIN" "检查 DMG 挂载和解压后重试"
+            fi
+          else
+            note_missing "Blender 下载校验" "$blender_dmg" "重新下载官方文件后重试"
+          fi
+        else
+          note_missing "Blender 下载" "$blender_url" "检查网络后重试: $0 full-workspace"
+        fi
+        rm -rf "$blender_tmp"
+        ;;
+      *)
+        note_missing "Blender CLI" "$BLENDER_BIN" \
+          "当前初始化仅配置 macOS arm64，请提供对应平台的 BLENDER_BIN"
+        ;;
+    esac
+  fi
+  [ -x "$BLENDER_BIN" ] || note_missing "Blender CLI" "$BLENDER_BIN" \
+    "运行: $0 full-workspace"
 fi
 
 if [ "$missing" -gt 0 ]; then
@@ -164,4 +221,4 @@ fi
 
 printf '本地初始化完成 (%s)\n工作区: %s\n资产库: %s\n节目: %s\n动画依赖: %s\nPython: %s\nuv 缓存: %s\n' \
   "$MODE" "$WORKSPACE_ROOT" "$ASSET_LIBRARY_ROOT" "$SHOWS_ROOT" "$ANIMATION_ROOT/node_modules" "$PYTHON_BIN" "$UV_CACHE_DIR"
-printf '共享音频环境: %s\n' "$VOICE_PYTHON"
+printf '共享工具目录: %s\nF5-TTS 环境: %s\nBlender CLI: %s\n' "$LOCAL_TOOLS_ROOT" "$F5_ROOT" "$BLENDER_BIN"

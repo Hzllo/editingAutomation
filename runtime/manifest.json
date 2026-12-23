@@ -13,9 +13,15 @@
   "audio": {
     "default_component": "F5-TTS",
     "version": "1.2.0",
-    "shared_environment": "资产库/音频/人声预设/v01/.local/python",
+    "shared_environment": "资产库/.local/f5-tts",
+    "model_cache": "资产库/.local/huggingface",
     "entrypoint": "视频制作自动化/scripts/audio/f5-tts.sh",
     "model_license_scope": "CC-BY-NC，仅限内部培训审片"
+  },
+  "tools": {
+    "root": "资产库/.local",
+    "blender_cli": "资产库/.local/blender",
+    "blender_version": "4.5.18"
   },
   "migration": {
     "copied_before_edit": true,

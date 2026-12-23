@@ -15,7 +15,9 @@ VIDEO_SHOWS_ROOT="$TEMP_ROOT/节目" \
 [ -d "$TEMP_ROOT/节目" ]
 grep -q '缺少资产清单' "$TEMP_ROOT/setup.log"
 [ -x "$ROOT/scripts/audio/f5-tts.sh" ]
-grep -q 'VOICE_PRESET_ROOT' "$ROOT/setup-local.sh"
+[ -f "$ROOT/.agents/skills/blender-cli/SKILL.md" ]
+grep -q 'ASSET_LIBRARY_ROOT/.local' "$ROOT/setup-local.sh"
+grep -q 'BLENDER_BIN' "$ROOT/setup-local.sh"
 
 if VIDEO_WORKSPACE_ROOT="$ROOT" \
   ASSET_LIBRARY_ROOT="$ROOT/资产库-错误位置" \

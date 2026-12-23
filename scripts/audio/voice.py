@@ -1,6 +1,7 @@
 """Personal voice comparison, 44.1 kHz stereo, FFmpeg 8.1.2."""
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -8,9 +9,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parent
-LOCAL = ROOT / ".local"
-BIN = ROOT.parents[2] / "脚本/.local"
-sys.path.insert(0, str(LOCAL / "python"))
+WORKSPACE_ROOT = Path(os.environ.get("VIDEO_WORKSPACE_ROOT", ROOT.parents[2].parent))
+ASSET_LIBRARY_ROOT = Path(os.environ.get("ASSET_LIBRARY_ROOT", WORKSPACE_ROOT / "资产库"))
+BIN = Path(os.environ.get("VIDEO_LOCAL_TOOLS", ASSET_LIBRARY_ROOT / ".local"))
+LOCAL = BIN
 import numpy as np
 
 RATE = 44100

@@ -4,8 +4,8 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd)
 WORKSPACE_ROOT=${VIDEO_WORKSPACE_ROOT:-$(CDPATH= cd -- "$ROOT/.." && pwd)}
 ASSET_LIBRARY_ROOT=${ASSET_LIBRARY_ROOT:-$WORKSPACE_ROOT/资产库}
-VOICE_PRESET_ROOT=${VOICE_PRESET_ROOT:-$ASSET_LIBRARY_ROOT/音频/人声预设/v01}
-VOICE_PYTHON=$VOICE_PRESET_ROOT/.local/python
+TOOLS_ROOT=${VIDEO_LOCAL_TOOLS:-$ASSET_LIBRARY_ROOT/.local}
+VOICE_PYTHON=$TOOLS_ROOT/f5-tts
 REF_AUDIO=${1:?用法: $0 参考音频 参考文本 目标文本文件 输出目录}
 REF_TEXT=${2:?用法: $0 参考音频 参考文本 目标文本文件 输出目录}
 GEN_FILE=${3:?用法: $0 参考音频 参考文本 目标文本文件 输出目录}
@@ -19,7 +19,7 @@ OUTPUT_DIR=${4:?用法: $0 参考音频 参考文本 目标文本文件 输出�
 }
 
 mkdir -p "$OUTPUT_DIR"
-export HF_HOME=${F5_HF_HOME:-$VOICE_PRESET_ROOT/.local/huggingface}
+export HF_HOME=${F5_HF_HOME:-$TOOLS_ROOT/huggingface}
 exec "$VOICE_PYTHON/bin/f5-tts_infer-cli" \
   --model "${F5_MODEL:-F5TTS_v1_Base}" \
   --ref_audio "$REF_AUDIO" \

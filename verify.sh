@@ -13,6 +13,7 @@ for directory in docs scripts templates tests runtime animation; do
 done
 
 if find "$WORKSPACE_ROOT/资产库" "$WORKSPACE_ROOT/节目" \
+  -path "$WORKSPACE_ROOT/资产库/.local" -prune -o \
   \( -type f \( -name '*.tmp' -o -name '*.pyc' \) \
   -o -type d \( -name 'node_modules' -o -name '.tmp' -o -name '.home' -o -name '.npm' -o -name '临时帧' -o -name '缓存' -o -name '.cache' \) \) \
   -print -quit | grep -q .; then
