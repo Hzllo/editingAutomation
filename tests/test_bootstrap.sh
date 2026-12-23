@@ -14,6 +14,8 @@ VIDEO_SHOWS_ROOT="$TEMP_ROOT/节目" \
 [ -d "$TEMP_ROOT/外部资产库/生成素材" ]
 [ -d "$TEMP_ROOT/节目" ]
 grep -q '缺少资产清单' "$TEMP_ROOT/setup.log"
+[ -x "$ROOT/scripts/audio/f5-tts.sh" ]
+grep -q 'VOICE_PRESET_ROOT' "$ROOT/setup-local.sh"
 
 if VIDEO_WORKSPACE_ROOT="$ROOT" \
   ASSET_LIBRARY_ROOT="$ROOT/资产库-错误位置" \

@@ -10,6 +10,13 @@
     "index": "资产库/索引.md",
     "database": "资产库/.local/catalog.sqlite3"
   },
+  "audio": {
+    "default_component": "F5-TTS",
+    "version": "1.2.0",
+    "shared_environment": "资产库/音频/人声预设/v01/.local/python",
+    "entrypoint": "视频制作自动化/scripts/audio/f5-tts.sh",
+    "model_license_scope": "CC-BY-NC，仅限内部培训审片"
+  },
   "migration": {
     "copied_before_edit": true,
     "historical_source_status": "已移入废纸篓，不作为运行时路径或回滚源",

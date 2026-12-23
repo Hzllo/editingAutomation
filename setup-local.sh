@@ -12,6 +12,10 @@ SHOWS_ROOT=${VIDEO_SHOWS_ROOT:-$WORKSPACE_ROOT/节目}
 ANIMATION_ROOT=$ROOT/animation
 LOCAL_TOOLS_ROOT=${VIDEO_LOCAL_TOOLS:-$ASSET_LIBRARY_ROOT/脚本/.local}
 WHISPER_MODEL=${WHISPER_MODEL_PATH:-$LOCAL_TOOLS_ROOT/ggml-small-q5_1.bin}
+VOICE_PRESET_ROOT=${VOICE_PRESET_ROOT:-$ASSET_LIBRARY_ROOT/音频/人声预设/v01}
+VOICE_LOCAL_ROOT=$VOICE_PRESET_ROOT/.local
+VOICE_PYTHON=$VOICE_LOCAL_ROOT/python
+F5_TTS_VERSION=${F5_TTS_VERSION:-1.2.0}
 MODE=${1:-clone-only}
 
 path_inside_repo() {
@@ -39,7 +43,7 @@ esac
 mkdir -p "$ASSET_LIBRARY_ROOT" "$ASSET_LIBRARY_ROOT/.local" \
   "$ASSET_LIBRARY_ROOT/生成素材" "$ASSET_LIBRARY_ROOT/音频" \
   "$ASSET_LIBRARY_ROOT/参考" "$ASSET_LIBRARY_ROOT/模板" "$ASSET_LIBRARY_ROOT/脚本" \
-  "$SHOWS_ROOT"
+  "$ASSET_LIBRARY_ROOT/音频/人声预设" "$VOICE_LOCAL_ROOT" "$SHOWS_ROOT"
 
 command -v uv >/dev/null 2>&1 || {
   echo '缺少 uv，请先安装 uv；不会回退到系统 Python' >&2
@@ -123,6 +127,29 @@ if [ "$MODE" = full-workspace ]; then
   [ -s "$WHISPER_MODEL" ] || \
     note_missing "whisper 模型 ggml-small-q5_1.bin" "$WHISPER_MODEL" \
       "接入已登记模型后重试，不要在 bootstrap 中自动生成生产资产"
+
+  if [ ! -x "$VOICE_PYTHON/bin/python" ]; then
+    if uv venv "$VOICE_PYTHON" --python "${VIDEO_VOICE_PYTHON_VERSION:-3.12}" >/dev/null 2>&1; then
+      echo "创建共享音频环境: $VOICE_PYTHON"
+    else
+      note_missing "共享音频 Python 环境" "$VOICE_PYTHON" \
+        "检查 uv 和 Python 版本后重试: $0 full-workspace"
+    fi
+  fi
+  if [ -x "$VOICE_PYTHON/bin/python" ] && \
+     ! "$VOICE_PYTHON/bin/python" -c 'import f5_tts' >/dev/null 2>&1; then
+    if UV_CACHE_DIR="$UV_CACHE_DIR" uv pip install --python "$VOICE_PYTHON/bin/python" \
+      "f5-tts==$F5_TTS_VERSION" >/dev/null; then
+      echo "安装共享音频组件: f5-tts==$F5_TTS_VERSION"
+    else
+      note_missing "F5-TTS $F5_TTS_VERSION" "$VOICE_PYTHON" \
+        "联网后重试: $0 full-workspace"
+    fi
+  fi
+  if [ ! -x "$VOICE_PYTHON/bin/f5-tts_infer-cli" ]; then
+    note_missing "F5-TTS 推理入口" "$VOICE_PYTHON/bin/f5-tts_infer-cli" \
+      "运行: $0 full-workspace"
+  fi
 fi
 
 if [ "$missing" -gt 0 ]; then
@@ -137,3 +164,4 @@ fi
 
 printf '本地初始化完成 (%s)\n工作区: %s\n资产库: %s\n节目: %s\n动画依赖: %s\nPython: %s\nuv 缓存: %s\n' \
   "$MODE" "$WORKSPACE_ROOT" "$ASSET_LIBRARY_ROOT" "$SHOWS_ROOT" "$ANIMATION_ROOT/node_modules" "$PYTHON_BIN" "$UV_CACHE_DIR"
+printf '共享音频环境: %s\n' "$VOICE_PYTHON"

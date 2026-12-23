@@ -21,7 +21,7 @@
 
 接着运行 `./build.sh` 完成代码构建。资产接入后运行 `./setup-local.sh full-workspace`、`./check.sh`。仓库检查和动画样例的适用范围见 README。审片按[验收规范](docs/审片验收规范.md)核对本期实际文件。
 
-缺少资产、FFmpeg、ffprobe、whisper.cpp、模型或 Pillow 时，先看 bootstrap 输出的缺项、搜索路径和下一步命令。Python 只能通过项目 `.local/.venv` 和 `.local/uv-cache` 使用，禁止写入用户 site-packages 或自动生成生产素材。
+缺少资产、FFmpeg、ffprobe、whisper.cpp、模型或 Pillow 时，先看 bootstrap 输出的缺项、搜索路径和下一步命令。视频脚本只能通过项目 `.local/.venv` 和 `.local/uv-cache` 使用，F5-TTS 与 `deep-filter` 共用外部人声预设的 `.local/python`，禁止写入用户 site-packages 或自动生成生产素材。
 
 不要把原片、成片、节目锁文件或资产库清单复制进本仓库。npm 缓存、临时 HOME、渲染帧和审片输出都留在被 `.gitignore` 排除的目录中。不要配置远程 Git 地址。制作任务止于本地交付，外发须另按[发布规范](docs/发布规范.md)核实授权与素材权利。
 

@@ -22,7 +22,17 @@ export VIDEO_SHOWS_ROOT="$VIDEO_WORKSPACE_ROOT/节目"
 ./build.sh
 ```
 
-首次准备依赖可能需要网络。初始化创建缺少的外部目录，按锁文件准备依赖。Python 只使用 uv 管理的 `.local/.venv` 和 `.local/uv-cache`。动画依赖缺失时用 `animation/.npm` 缓存执行 `npm ci --ignore-scripts --no-audit --no-fund`。代码构建不需要生产素材，检查成功后仍需留意缺项提示。脚本会拒绝把 `资产库` 或 `节目` 放进自动化仓库。
+首次准备依赖可能需要网络。初始化创建缺少的外部目录，按锁文件准备依赖。视频脚本使用仓库内 `.local/.venv`，音频组件共用外部 `资产库/音频/人声预设/v01/.local/python`，其中包含 `deep-filter` 和 F5-TTS。F5-TTS 只在 `full-workspace` 初始化时安装，不在初始化阶段下载模型权重，首次合成时才从 Hugging Face 懒加载。动画依赖缺失时用 `animation/.npm` 缓存执行 `npm ci --ignore-scripts --no-audit --no-fund`。代码构建不需要生产素材，检查成功后仍需留意缺项提示。脚本会拒绝把 `资产库` 或 `节目` 放进自动化仓库。
+
+F5-TTS 是默认人声合成入口，适合当前内部培训审片。参考音频、参考文本、目标文本文件和输出目录按顺序传入：
+
+```sh
+视频制作自动化/scripts/audio/f5-tts.sh \
+  资产库/音频/人声预设/v01/reference-archive-v01/owner-v02.wav \
+  '参考录音逐字稿' 旁白.txt 旁白输出
+```
+
+当前基础模型权重按 CC-BY-NC 使用，仅用于内部培训。
 
 ## 新建制作单
 
