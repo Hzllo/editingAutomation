@@ -40,7 +40,9 @@ export VIDEO_SHOWS_ROOT="/path/to/shows"
 ./check.sh
 ```
 
-`full-workspace` 要求资产库提供 `清单.json`、FFmpeg、ffprobe、whisper-cli 和 `ggml-small-q5_1.bin`。缺少其中任何一项会以退出码 2 结束并给出搜索路径及补齐命令，bootstrap 不会凭空创建生产资产；Pillow 缺失时可按 `runtime/python-requirements.txt` 安装到仓库内 `.python`，或设置 `VIDEO_PYTHON_USER_SITE` / `VIDEO_PYTHONPATH`。
+项目 Python 由 uv 固定在 `.local/.venv`，缓存固定在 `.local/uv-cache`。所有入口都使用该解释器，不探测或写入用户 site-packages。`setup-local.sh` 可重复运行，会执行 `uv sync` 同步 `pyproject.toml` 和 `uv.lock`。
+
+`full-workspace` 要求资产库提供 `清单.json`、FFmpeg、ffprobe、whisper-cli 和 `ggml-small-q5_1.bin`。缺少其中任何一项会以退出码 2 结束并给出搜索路径及补齐命令，bootstrap 不会凭空创建生产资产。
 
 完整动画渲染和节目验片属于显式操作：
 
@@ -49,9 +51,9 @@ export VIDEO_SHOWS_ROOT="/path/to/shows"
 ./verify.sh
 ```
 
-`verify.sh` 会执行 full-workspace 构建、资产清单检查、单测、脚本语法检查和无远程 Git 检查。`animation/node_modules`、`.python`、npm 缓存、临时 HOME、帧缓存和审片输出均被 `.gitignore` 排除，不会进入本地 Git 提交。
+`verify.sh` 会执行 full-workspace 构建、资产清单检查、单测、脚本语法检查和无远程 Git 检查。`.local`、`animation/node_modules`、`.python`、npm 缓存、临时 HOME、帧缓存和审片输出均被 `.gitignore` 排除，不会进入本地 Git 提交。
 
-资产库数据库固定在 `资产库/.local/catalog.sqlite3`，登记源是 `资产库/清单.json`。资产脚本支持 `ASSET_LIBRARY_ROOT`，节目路径支持 `VIDEO_SHOWS_ROOT`，工作区支持 `VIDEO_WORKSPACE_ROOT`。
+资产库数据库固定在 `资产库/.local/catalog.sqlite3`，登记源是 `资产库/清单.json`。资产脚本支持 `ASSET_LIBRARY_ROOT`，节目路径支持 `VIDEO_SHOWS_ROOT`，工作区支持 `VIDEO_WORKSPACE_ROOT`。编辑 Bot 调用资产检索时先运行 `./setup-local.sh clone-only`，再使用 `./.local/.venv/bin/python scripts/catalog.py find ...`。
 
 `setup-local.sh` 只在 HyperFrames 或 GSAP 缺失时准备动画依赖，使用 `animation/.npm` 缓存和 `npm ci --ignore-scripts --no-audit --no-fund`。
 

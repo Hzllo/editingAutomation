@@ -3,6 +3,10 @@ set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 WORKSPACE_ROOT=${VIDEO_WORKSPACE_ROOT:-$(CDPATH= cd -- "$ROOT/.." && pwd)}
+LOCAL_ROOT=$ROOT/.local
+VENV=$LOCAL_ROOT/.venv
+UV_CACHE_DIR=$LOCAL_ROOT/uv-cache
+export UV_CACHE_DIR PYTHONNOUSERSITE=1
 ASSET_LIBRARY_ROOT=${ASSET_LIBRARY_ROOT:-$WORKSPACE_ROOT/资产库}
 SHOWS_ROOT=${VIDEO_SHOWS_ROOT:-$WORKSPACE_ROOT/节目}
 ANIMATION_ROOT=$ROOT/animation
@@ -22,6 +26,16 @@ mkdir -p "$ASSET_LIBRARY_ROOT" "$ASSET_LIBRARY_ROOT/.local" \
   "$ASSET_LIBRARY_ROOT/生成素材" "$ASSET_LIBRARY_ROOT/音频" \
   "$ASSET_LIBRARY_ROOT/参考" "$ASSET_LIBRARY_ROOT/模板" "$ASSET_LIBRARY_ROOT/脚本" \
   "$SHOWS_ROOT"
+
+command -v uv >/dev/null 2>&1 || {
+  echo '缺少 uv，请先安装 uv；不会回退到系统 Python' >&2
+  exit 127
+}
+mkdir -p "$LOCAL_ROOT" "$UV_CACHE_DIR"
+UV_PROJECT_ENVIRONMENT="$VENV" UV_CACHE_DIR="$UV_CACHE_DIR" \
+  uv sync --project "$ROOT" --python "${VIDEO_PYTHON_VERSION:-3.12}" --no-dev
+PYTHON_BIN=$VENV/bin/python
+[ -x "$PYTHON_BIN" ] || { echo "uv 未创建项目解释器: $PYTHON_BIN" >&2; exit 1; }
 
 missing=0
 missing_items=''
@@ -61,26 +75,10 @@ else
       "运行: (cd animation && npm ci --ignore-scripts --no-audit --no-fund)"
 fi
 
-PYTHON_BIN=${PYTHON_BIN:-python3}
-PYTHON_USER_SITE=${VIDEO_PYTHON_USER_SITE:-}
-if [ -z "$PYTHON_USER_SITE" ] && command -v "$PYTHON_BIN" >/dev/null 2>&1; then
-  PYTHON_USER_SITE=$($PYTHON_BIN -m site --user-site 2>/dev/null || true)
-fi
-PYTHON_PATHS="$PYTHON_USER_SITE:$ROOT/.python:$ASSET_LIBRARY_ROOT/.local/python:$ASSET_LIBRARY_ROOT/音频/人声预设/v01/.local/python"
-PYTHON_OK=0
-OLD_PYTHONPATH=${PYTHONPATH:-}
-for candidate in $(printf '%s' "$PYTHON_PATHS" | tr ':' ' '); do
-  [ -d "$candidate" ] || continue
-  if PYTHONPATH="$candidate${OLD_PYTHONPATH:+:$OLD_PYTHONPATH}" "$PYTHON_BIN" -c 'import PIL' >/dev/null 2>&1; then
-    PYTHON_OK=1
-    echo "Pillow 可用路径: $candidate"
-    break
-  fi
-done
-if [ "$PYTHON_OK" -eq 0 ]; then
-  note_missing "Python Pillow" "$PYTHON_PATHS" \
-    "安装到本地路径: $PYTHON_BIN -m pip install --target '$ROOT/.python' -r '$ROOT/runtime/python-requirements.txt'"
-fi
+"$PYTHON_BIN" -c 'import PIL' >/dev/null 2>&1 || {
+  note_missing "项目虚拟环境中的 Pillow" "$VENV" \
+    "检查 pyproject.toml 和 uv cache 后重试: $0 $MODE"
+}
 
 if [ "$MODE" = clone-only ]; then
   [ -f "$ASSET_LIBRARY_ROOT/清单.json" ] || \
@@ -123,5 +121,5 @@ if [ "$missing" -gt 0 ]; then
   exit 2
 fi
 
-printf '本地初始化完成 (%s)\n工作区: %s\n资产库: %s\n节目: %s\n动画依赖: %s\n' \
-  "$MODE" "$WORKSPACE_ROOT" "$ASSET_LIBRARY_ROOT" "$SHOWS_ROOT" "$ANIMATION_ROOT/node_modules"
+printf '本地初始化完成 (%s)\n工作区: %s\n资产库: %s\n节目: %s\n动画依赖: %s\nPython: %s\nuv 缓存: %s\n' \
+  "$MODE" "$WORKSPACE_ROOT" "$ASSET_LIBRARY_ROOT" "$SHOWS_ROOT" "$ANIMATION_ROOT/node_modules" "$PYTHON_BIN" "$UV_CACHE_DIR"

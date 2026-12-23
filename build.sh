@@ -17,10 +17,12 @@ case "$MODE" in
 esac
 
 cd "$ROOT"
-python3 -m py_compile scripts/*.py scripts/audio/*.py tests/*.py animation/*.py
+export UV_CACHE_DIR="$ROOT/.local/uv-cache" PYTHONNOUSERSITE=1
+PYTHON_BIN="$ROOT/.local/.venv/bin/python"
+"$PYTHON_BIN" -m py_compile scripts/*.py scripts/audio/*.py tests/*.py animation/*.py
 sh -n setup-local.sh check.sh build.sh verify.sh animation/*.sh
 tests/test_bootstrap.sh
-PYTHONPATH="$ROOT/scripts" python3 -m unittest -v tests/test_catalog.py
+PYTHONPATH="$ROOT/scripts" "$PYTHON_BIN" -m unittest -v tests/test_catalog.py tests/test_local_env.py
 if [ "$MODE" != clone-only ]; then
   "$ROOT/check.sh"
 fi

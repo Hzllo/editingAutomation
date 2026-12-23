@@ -1,5 +1,6 @@
 # Local caches and generated files
 .DS_Store
+.local/
 __pycache__/
 *.py[cod]
 .tmp/

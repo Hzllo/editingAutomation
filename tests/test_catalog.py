@@ -57,7 +57,7 @@ class CatalogIndexTest(unittest.TestCase):
 
     def test_cli_missing_item_error(self):
         result = subprocess.run(
-            ["python3", str(SCRIPTS / "catalog.py"), "find", "--query", "不存在"],
+            [sys.executable, str(SCRIPTS / "catalog.py"), "find", "--query", "不存在"],
             cwd=SCRIPTS, env={**os.environ, "ASSET_LIBRARY_ROOT": str(self.root)},
             text=True, capture_output=True,
         )

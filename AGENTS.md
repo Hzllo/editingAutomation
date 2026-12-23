@@ -17,7 +17,7 @@
 
 接着运行 `./build.sh` 完成 clone-only 代码构建。资产接入后再运行 `./setup-local.sh full-workspace`、`./check.sh`，需要完整节目渲染时显式运行 `./animation/render.sh` 和 `./verify.sh`。
 
-缺少资产、FFmpeg、ffprobe、whisper.cpp、模型或 Pillow 时，先看 bootstrap 输出的缺项、搜索路径和下一步命令。允许设置 `VIDEO_PYTHON_USER_SITE`、`VIDEO_PYTHONPATH` 或将 Pillow 安装到仓库内 `.python`，禁止写入用户绝对路径，禁止自动生成生产素材。
+缺少资产、FFmpeg、ffprobe、whisper.cpp、模型或 Pillow 时，先看 bootstrap 输出的缺项、搜索路径和下一步命令。Python 只能通过项目 `.local/.venv` 和 `.local/uv-cache` 使用，禁止写入用户 site-packages 或自动生成生产素材。
 
 不要把原片、成片、节目锁文件或资产库清单复制进本仓库。npm 缓存、临时 HOME、渲染帧和审片输出都留在被 `.gitignore` 排除的目录中。不要上传、发布或配置远程 Git 地址。
 

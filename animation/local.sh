@@ -2,11 +2,18 @@
 set -eu
 cd "$(dirname "$0")"
 ANIMATION_ROOT=$PWD
+AUTOMATION_ROOT=$(cd "$ANIMATION_ROOT/.." && pwd)
 WORKSPACE_ROOT=${VIDEO_WORKSPACE_ROOT:-$(cd "$ANIMATION_ROOT/../.." && pwd)}
 ASSET_LIBRARY_ROOT=${ASSET_LIBRARY_ROOT:-$WORKSPACE_ROOT/资产库}
 LOCAL_TOOLS_ROOT=${VIDEO_LOCAL_TOOLS:-$ASSET_LIBRARY_ROOT/脚本/.local}
 export VIDEO_WORKSPACE_ROOT="$WORKSPACE_ROOT" ASSET_LIBRARY_ROOT
-USER_SITE=${VIDEO_PYTHON_USER_SITE:-$(python3 -m site --user-site 2>/dev/null || true)}
+PYTHON_BIN="$AUTOMATION_ROOT/.local/.venv/bin/python"
+UV_CACHE_DIR="$AUTOMATION_ROOT/.local/uv-cache"
+export UV_CACHE_DIR PYTHONNOUSERSITE=1
+if [ ! -x "$PYTHON_BIN" ]; then
+  echo "缺少项目解释器 $PYTHON_BIN，请先运行 ../setup-local.sh" >&2
+  exit 127
+fi
 export HOME="${VIDEO_LOCAL_HOME:-$ANIMATION_ROOT/.home}" TMPDIR="${VIDEO_TMP_ROOT:-$ANIMATION_ROOT/.tmp}" XDG_CACHE_HOME="$HOME/.cache" XDG_CONFIG_HOME="$HOME/.config"
 export CFFIXED_USER_HOME="$HOME" npm_config_cache="$PWD/.npm" npm_config_update_notifier=false
 export PATH="$LOCAL_TOOLS_ROOT:$PWD/node_modules/.bin:$PATH"
@@ -15,14 +22,9 @@ export PUPPETEER_EXECUTABLE_PATH="/Applications/Google Chrome.app/Contents/MacOS
 export HYPERFRAMES_NO_TELEMETRY=1 HYPERFRAMES_NO_UPDATE_CHECK=1 HYPERFRAMES_NO_ORPHAN_CLEANUP=1
 export HYPERFRAMES_NO_AUTO_INSTALL=1 HYPERFRAMES_NO_OPTIONAL_INSTALL=1 HYPERFRAMES_NO_WARM_CHECK=1
 export HYPERFRAMES_BROWSER_PATH="$PUPPETEER_EXECUTABLE_PATH" HYPERFRAMES_CHROME_ENV_PASSTHROUGH=CFFIXED_USER_HOME
-USER_SITE=${VIDEO_PYTHON_USER_SITE:-$(python3 -m site --user-site 2>/dev/null || true)}
-PYTHON_PATHS="${VIDEO_PYTHONPATH:-}:$USER_SITE:$ANIMATION_ROOT/.python:$ASSET_LIBRARY_ROOT/.local/python:$ASSET_LIBRARY_ROOT/音频/人声预设/v01/.local/python"
-PYTHON_EXTRA=''
-for candidate in $(printf '%s' "$PYTHON_PATHS" | tr ':' ' '); do
-  [ -d "$candidate" ] && PYTHON_EXTRA="${PYTHON_EXTRA}${PYTHON_EXTRA:+:}$candidate"
-done
-if [ -n "$PYTHON_EXTRA" ]; then
-  export PYTHONPATH="${PYTHON_EXTRA}${PYTHONPATH:+:$PYTHONPATH}"
-fi
 mkdir -p "$HOME" "$TMPDIR" "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME"
+if [ "${1:-}" = python ]; then
+  shift
+  exec "$PYTHON_BIN" "$@"
+fi
 exec "$@"
