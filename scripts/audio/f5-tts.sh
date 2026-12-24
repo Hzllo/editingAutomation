@@ -14,7 +14,7 @@ OUTPUT_DIR=${4:?用法: $0 参考音频 参考文本 目标文本文件 输出�
 [ -f "$REF_AUDIO" ] || { echo "参考音频不存在: $REF_AUDIO" >&2; exit 66; }
 [ -f "$GEN_FILE" ] || { echo "目标文本文件不存在: $GEN_FILE" >&2; exit 66; }
 [ -x "$VOICE_PYTHON/bin/f5-tts_infer-cli" ] || {
-  echo "缺少共享 F5-TTS 环境，请先运行: $ROOT/setup-local.sh full-workspace" >&2
+  echo "缺少共享 F5-TTS 环境，请先运行: $ROOT/setup-local.sh full-init" >&2
   exit 69
 }
 

@@ -2,16 +2,16 @@
 set -eu
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
-MODE=${1:-clone-only}
+MODE=${1:-simple-init}
 case "$MODE" in
-  clone-only)
-    "$ROOT/setup-local.sh" clone-only
+  simple-init)
+    "$ROOT/setup-local.sh" simple-init
     ;;
-  --full|full-workspace)
-    "$ROOT/setup-local.sh" full-workspace
+  full-init)
+    "$ROOT/setup-local.sh" full-init
     ;;
   *)
-    echo "用法: $0 [clone-only|--full]" >&2
+    echo "用法: $0 [simple-init|full-init]" >&2
     exit 64
     ;;
 esac
@@ -23,7 +23,7 @@ PYTHON_BIN="$ROOT/.local/.venv/bin/python"
 sh -n setup-local.sh check.sh build.sh verify.sh animation/*.sh
 tests/test_bootstrap.sh
 PYTHONPATH="$ROOT/scripts" "$PYTHON_BIN" -m unittest -v tests/test_catalog.py tests/test_local_env.py
-if [ "$MODE" != clone-only ]; then
+if [ "$MODE" != simple-init ]; then
   "$ROOT/check.sh"
 fi
 printf '代码构建通过 (%s)\n' "$MODE"

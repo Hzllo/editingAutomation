@@ -10,7 +10,7 @@ export UV_CACHE_DIR="$ROOT/.local/uv-cache" PYTHONNOUSERSITE=1
 PYTHON_BIN="$ROOT/.local/.venv/bin/python"
 
 cd "$ROOT"
-"$ROOT/setup-local.sh" full-workspace
+"$ROOT/setup-local.sh" full-init
 "$PYTHON_BIN" scripts/catalog.py check
 PYTHONPATH="$ROOT/scripts" "$PYTHON_BIN" -m unittest -v tests/test_catalog.py tests/test_local_env.py
 "$PYTHON_BIN" -m py_compile scripts/*.py scripts/audio/*.py tests/*.py animation/*.py

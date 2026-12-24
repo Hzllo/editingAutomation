@@ -18,7 +18,7 @@ F5_TTS_VERSION=${F5_TTS_VERSION:-1.2.0}
 BLENDER_VERSION=${BLENDER_VERSION:-4.5.18}
 BLENDER_ROOT=$LOCAL_TOOLS_ROOT/blender-$BLENDER_VERSION
 BLENDER_BIN=${BLENDER_BIN:-$LOCAL_TOOLS_ROOT/blender}
-MODE=${1:-clone-only}
+MODE=${1:-simple-init}
 
 path_inside_repo() {
   case "$1" in
@@ -35,9 +35,9 @@ for external_path in "$WORKSPACE_ROOT" "$ASSET_LIBRARY_ROOT" "$SHOWS_ROOT"; do
 done
 
 case "$MODE" in
-  clone-only|full-workspace) ;;
+  simple-init|full-init) ;;
   *)
-    echo "用法: $0 [clone-only|full-workspace]" >&2
+    echo "用法: $0 [simple-init|full-init]" >&2
     exit 64
     ;;
 esac
@@ -100,9 +100,9 @@ fi
     "检查 pyproject.toml 和 uv cache 后重试: $0 $MODE"
 }
 
-if [ "$MODE" = clone-only ]; then
+if [ "$MODE" = simple-init ]; then
   [ -f "$ASSET_LIBRARY_ROOT/清单.json" ] || \
-    echo "提示: 缺少资产清单 $ASSET_LIBRARY_ROOT/清单.json；接入外部资产库后运行: $0 full-workspace" >&2
+    echo "提示: 缺少资产清单 $ASSET_LIBRARY_ROOT/清单.json；接入外部资产库后运行: $0 full-init" >&2
   tool_available ffmpeg || \
     echo "提示: 缺少 FFmpeg，搜索 $LOCAL_TOOLS_ROOT/ffmpeg 和 PATH；完整验收前请接入本地工具" >&2
   tool_available ffprobe || \
@@ -113,10 +113,10 @@ if [ "$MODE" = clone-only ]; then
     echo "提示: 缺少 whisper 模型，搜索 ${WHISPER_MODEL}；不要在 bootstrap 中生成生产资产" >&2
 fi
 
-if [ "$MODE" = full-workspace ]; then
+if [ "$MODE" = full-init ]; then
   [ -f "$ASSET_LIBRARY_ROOT/清单.json" ] || \
     note_missing "资产清单 清单.json" "$ASSET_LIBRARY_ROOT" \
-      "接入已登记的外部资产库后设置 ASSET_LIBRARY_ROOT，再运行: $0 full-workspace"
+      "接入已登记的外部资产库后设置 ASSET_LIBRARY_ROOT，再运行: $0 full-init"
   tool_available ffmpeg || \
     note_missing "FFmpeg" "$LOCAL_TOOLS_ROOT/ffmpeg; PATH" \
       "接入包含本地 FFmpeg 的资产库，或设置 VIDEO_LOCAL_TOOLS"
@@ -135,7 +135,7 @@ if [ "$MODE" = full-workspace ]; then
       echo "创建共享音频环境: $F5_ROOT"
     else
       note_missing "共享音频 Python 环境" "$F5_ROOT" \
-        "检查 uv 和 Python 版本后重试: $0 full-workspace"
+        "检查 uv 和 Python 版本后重试: $0 full-init"
     fi
   fi
   if [ -x "$F5_ROOT/bin/python" ] && \
@@ -145,12 +145,12 @@ if [ "$MODE" = full-workspace ]; then
       echo "安装共享音频组件: f5-tts==$F5_TTS_VERSION"
     else
       note_missing "F5-TTS $F5_TTS_VERSION" "$F5_ROOT" \
-        "联网后重试: $0 full-workspace"
+        "联网后重试: $0 full-init"
     fi
   fi
   if [ ! -x "$F5_ROOT/bin/f5-tts_infer-cli" ]; then
     note_missing "F5-TTS 推理入口" "$F5_ROOT/bin/f5-tts_infer-cli" \
-      "运行: $0 full-workspace"
+      "运行: $0 full-init"
   fi
   if [ -x "$F5_ROOT/bin/python" ] && [ -x "$F5_ROOT/bin/f5-tts_infer-cli" ] && \
      [ ! -f "$F5_HF_HOME/.f5-models-ready" ]; then
@@ -161,7 +161,7 @@ if [ "$MODE" = full-workspace ]; then
       echo "F5-TTS 模型已下载到: $F5_HF_HOME"
     else
       note_missing "F5-TTS 模型和 Vocos" "$F5_HF_HOME" \
-        "联网后重试: $0 full-workspace"
+        "联网后重试: $0 full-init"
     fi
   fi
   if [ ! -x "$BLENDER_BIN" ]; then
@@ -195,7 +195,7 @@ EOF
             note_missing "Blender 下载校验" "$blender_dmg" "重新下载官方文件后重试"
           fi
         else
-          note_missing "Blender 下载" "$blender_url" "检查网络后重试: $0 full-workspace"
+          note_missing "Blender 下载" "$blender_url" "检查网络后重试: $0 full-init"
         fi
         rm -rf "$blender_tmp"
         ;;
@@ -206,16 +206,16 @@ EOF
     esac
   fi
   [ -x "$BLENDER_BIN" ] || note_missing "Blender CLI" "$BLENDER_BIN" \
-    "运行: $0 full-workspace"
+    "运行: $0 full-init"
 fi
 
 if [ "$missing" -gt 0 ]; then
   printf '初始化存在 %s 个缺项:%b\n' "$missing" "$missing_items" >&2
-  if [ "$MODE" = clone-only ]; then
-    echo 'clone-only 已创建目录并保留可继续构建的代码环境；接入资产后运行 full-workspace。' >&2
+  if [ "$MODE" = simple-init ]; then
+    echo 'simple-init 已创建目录并保留可继续构建的代码环境；接入资产后运行 full-init。' >&2
     exit 0
   fi
-  echo 'full-workspace 未完成，退出码 2；先按上面的下一步命令补齐缺项。' >&2
+  echo 'full-init 未完成，退出码 2；先按上面的下一步命令补齐缺项。' >&2
   exit 2
 fi
 

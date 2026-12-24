@@ -4,7 +4,7 @@ set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 WORKSPACE_ROOT=$(CDPATH= cd -- "$ROOT/.." && pwd)
 
-"$ROOT/build.sh" --full
+"$ROOT/build.sh" full-init
 cd "$ROOT"
 [ -z "$(git remote)" ] || { echo '自动化仓库不应配置远程地址' >&2; exit 1; }
 [ -f runtime/manifest.json ] || { echo '缺少 runtime/manifest.json' >&2; exit 1; }

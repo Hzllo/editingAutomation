@@ -17,9 +17,9 @@
 
 ## 首次操作
 
-从 Git 克隆后第一条命令是 `./setup-local.sh clone-only`。它会解析 `VIDEO_WORKSPACE_ROOT`、`ASSET_LIBRARY_ROOT` 和 `VIDEO_SHOWS_ROOT`，创建空资产库/节目最小结构，按 `animation/package-lock.json` 准备 HyperFrames/GSAP，并检查 Pillow 的可用路径；它不制造任何生产资产。
+从 Git 克隆后第一条命令是 `./setup-local.sh simple-init`。它会解析 `VIDEO_WORKSPACE_ROOT`、`ASSET_LIBRARY_ROOT` 和 `VIDEO_SHOWS_ROOT`，创建空资产库/节目最小结构，按 `animation/package-lock.json` 准备 HyperFrames/GSAP，并检查 Pillow 的可用路径；它不制造任何生产资产。
 
-接着运行 `./build.sh` 完成代码构建。资产接入后运行 `./setup-local.sh full-workspace`、`./check.sh`。仓库检查和动画样例的适用范围见 README。审片按[验收规范](docs/审片验收规范.md)核对本期实际文件。
+接着运行 `./build.sh` 完成代码构建。资产接入后运行 `./setup-local.sh full-init`、`./check.sh`。仓库检查和动画样例的适用范围见 README。审片按[验收规范](docs/审片验收规范.md)核对本期实际文件。
 
 缺少资产、FFmpeg、ffprobe、whisper.cpp、模型、Blender 或 Pillow 时，先看 bootstrap 输出的缺项、搜索路径和下一步命令。视频脚本使用项目 `.local/.venv`，所有外部 CLI、模型和音频环境统一放在外部 `资产库/.local`，禁止写入用户 site-packages、系统工具目录或自动生成生产素材。
 
