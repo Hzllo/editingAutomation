@@ -4,11 +4,16 @@ from PIL import Image, ImageDraw, ImageFont
 
 ANIMATION_ROOT = Path(__file__).resolve().parent
 WORKSPACE_ROOT = Path(os.environ.get("VIDEO_WORKSPACE_ROOT", ANIMATION_ROOT.parents[1])).expanduser().resolve()
+ASSET_LIBRARY_ROOT = Path(os.environ.get("ASSET_LIBRARY_ROOT", WORKSPACE_ROOT / "资产库")).expanduser().resolve()
+LOCAL_TOOLS_ROOT = Path(os.environ.get("VIDEO_LOCAL_TOOLS", ASSET_LIBRARY_ROOT / ".local")).expanduser().resolve()
+ANIMATION_LOCAL_ROOT = Path(os.environ.get("VIDEO_ANIMATION_LOCAL_ROOT", LOCAL_TOOLS_ROOT / "animation")).expanduser().resolve()
+TMP_ROOT = Path(os.environ.get("VIDEO_ANIMATION_TMP_ROOT", ANIMATION_LOCAL_ROOT / "tmp")).expanduser().resolve()
+OUTPUT_ROOT = Path(os.environ.get("VIDEO_ANIMATION_OUTPUT_ROOT", ANIMATION_LOCAL_ROOT / "output")).expanduser().resolve()
 show = Path(os.environ.get("VIDEO_PROGRAM_ROOT", WORKSPACE_ROOT / "节目" / "2026-12-21-快递为什么还没动")).expanduser().resolve()
 table=show/"工程/审片切片-v02.csv"
 v02=show/"交付/审片-v02.mp4"
 srt=show/"交付/审片字幕-v02.srt"
-out=ANIMATION_ROOT/"交付/审片/快递为什么还没动-v03.mp4"
+out=OUTPUT_ROOT/"交付/审片/快递为什么还没动-v03.mp4"
 fps=29
 frames=1270
 with table.open(encoding="utf-8-sig") as f:
@@ -45,7 +50,7 @@ def smooth(t,start,dur):
 
 def render(n,base):
     t=n/fps
-    with Image.open(ANIMATION_ROOT / f".tmp/frames/frame_{n+1:06d}.png") as img:
+    with Image.open(TMP_ROOT / f"frames/frame_{n+1:06d}.png") as img:
         if not 6.26<=t<34.88:
             result=base.copy()
             result.paste(img,(0,0),img)
@@ -69,9 +74,9 @@ def render(n,base):
     return result
 
 if __name__=="__main__":
-    assert len(list((ANIMATION_ROOT / ".tmp/frames").glob("frame_*.png")))==frames
+    assert len(list((TMP_ROOT / "frames").glob("frame_*.png")))==frames
     out.parent.mkdir(parents=True,exist_ok=True)
-    tmp=ANIMATION_ROOT / ".tmp/export.mp4"
+    tmp=TMP_ROOT / "export.mp4"
     encode=ff+["-y","-f","rawvideo","-pix_fmt","rgb24","-s","720x1280","-framerate","29","-i","-","-i",v02,"-map","0:v","-map","1:a","-map_metadata","-1","-vf","scale=out_color_matrix=bt709,format=yuv420p","-c:v","h264_videotoolbox","-allow_sw","1","-q:v","82","-colorspace","bt709","-color_primaries","bt709","-color_trc","bt709","-c:a","copy","-movflags","+faststart",tmp]
     with sp.Popen(read,stdout=sp.PIPE) as srcpipe, sp.Popen(encode,stdin=sp.PIPE) as dstpipe:
         for n in range(frames):

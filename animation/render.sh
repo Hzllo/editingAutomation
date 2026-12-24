@@ -1,9 +1,28 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-mkdir -p 核验
-sh local.sh cp node_modules/gsap/dist/gsap.min.js scene/
-sh local.sh hyperframes render scene --format png-sequence --fps 29 -w 3 -o .tmp/frames --no-browser-gpu > 核验/render.log 2>&1
-sh local.sh python compose.py
-sh local.sh python verify.py > 核验/验证.txt
-cat 核验/验证.txt
+ANIMATION_ROOT=$PWD
+WORKSPACE_ROOT=${VIDEO_WORKSPACE_ROOT:-$(cd "$ANIMATION_ROOT/../.." && pwd)}
+ASSET_LIBRARY_ROOT=${ASSET_LIBRARY_ROOT:-$WORKSPACE_ROOT/资产库}
+LOCAL_TOOLS_ROOT=${VIDEO_LOCAL_TOOLS:-$ASSET_LIBRARY_ROOT/.local}
+ANIMATION_LOCAL_ROOT=${VIDEO_ANIMATION_LOCAL_ROOT:-$LOCAL_TOOLS_ROOT/animation}
+ANIMATION_NODE_MODULES=$ANIMATION_LOCAL_ROOT/node_modules
+ANIMATION_TMP_ROOT=${VIDEO_ANIMATION_TMP_ROOT:-$ANIMATION_LOCAL_ROOT/tmp}
+ANIMATION_OUTPUT_ROOT=${VIDEO_ANIMATION_OUTPUT_ROOT:-$ANIMATION_LOCAL_ROOT/output}
+ANIMATION_CHECK_ROOT="$ANIMATION_OUTPUT_ROOT/核验"
+mkdir -p "$ANIMATION_TMP_ROOT" "$ANIMATION_CHECK_ROOT"
+cp "$ANIMATION_NODE_MODULES/gsap/dist/gsap.min.js" scene/
+VIDEO_ANIMATION_LOCAL_ROOT="$ANIMATION_LOCAL_ROOT" \
+VIDEO_ANIMATION_TMP_ROOT="$ANIMATION_TMP_ROOT" \
+VIDEO_ANIMATION_OUTPUT_ROOT="$ANIMATION_OUTPUT_ROOT" \
+  sh local.sh hyperframes render scene --format png-sequence --fps 29 -w 3 \
+    -o "$ANIMATION_TMP_ROOT/frames" --no-browser-gpu > "$ANIMATION_CHECK_ROOT/render.log" 2>&1
+VIDEO_ANIMATION_LOCAL_ROOT="$ANIMATION_LOCAL_ROOT" \
+VIDEO_ANIMATION_TMP_ROOT="$ANIMATION_TMP_ROOT" \
+VIDEO_ANIMATION_OUTPUT_ROOT="$ANIMATION_OUTPUT_ROOT" \
+  sh local.sh python compose.py
+VIDEO_ANIMATION_LOCAL_ROOT="$ANIMATION_LOCAL_ROOT" \
+VIDEO_ANIMATION_TMP_ROOT="$ANIMATION_TMP_ROOT" \
+VIDEO_ANIMATION_OUTPUT_ROOT="$ANIMATION_OUTPUT_ROOT" \
+  sh local.sh python verify.py > "$ANIMATION_CHECK_ROOT/验证.txt"
+cat "$ANIMATION_CHECK_ROOT/验证.txt"

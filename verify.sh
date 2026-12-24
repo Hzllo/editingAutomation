@@ -20,14 +20,14 @@ if find "$WORKSPACE_ROOT/资产库" "$WORKSPACE_ROOT/节目" \
   echo '自动化仓库包含被排除的临时文件' >&2
   exit 1
 fi
-for generated in animation/node_modules animation/.tmp animation/.home animation/.npm; do
-  if [ -e "$generated" ] && ! git check-ignore -q "$generated"; then
-    echo "生成目录未被 .gitignore 排除: $generated" >&2
+for generated in animation/node_modules animation/.tmp animation/.home animation/.npm animation/交付 animation/核验; do
+  if [ -e "$generated" ]; then
+    echo "动画生成目录仍在仓库内: $generated" >&2
     exit 1
   fi
 done
 if find scripts animation \
-  \( -path 'animation/node_modules' -o -path 'animation/.home' -o -path 'animation/.tmp' -o -path 'animation/.npm' -o -path 'animation/scene/.hyperframes' -o -path 'animation/交付' -o -path 'animation/核验' \) -prune \
+  \( -path 'animation/scene/.hyperframes' \) -prune \
   -o -type f -print0 | xargs -0 grep -nE '/Users/|视频制作/' >/dev/null 2>&1; then
   echo '脚本仍包含绝对路径或旧视频制作路径' >&2
   exit 1

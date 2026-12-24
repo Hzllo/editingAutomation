@@ -7,7 +7,7 @@ def probe(path,*args):
 def packets(path):
     return probe(path,"-select_streams","a","-show_packets","-show_data_hash","sha256","-show_entries","packet=pts,dts,duration,data_hash")
 assert list(out.parent.iterdir())==[out]
-assert srt.read_bytes()==Path("交付/字幕-v03.srt").read_bytes()
+assert srt.read_bytes()==(out.parent.parent/"字幕-v03.srt").read_bytes()
 v,a=probe(out,"-show_streams")["streams"]
 assert (v["width"],v["height"],v["r_frame_rate"],a["codec_name"])==(720,1280,"29/1","aac")
 assert a["start_time"]==v["start_time"]=="0.000000"
@@ -20,7 +20,7 @@ sp.run(ff+["-i",out,"-map","0","-f","null","-"],check=True)
 print("完整解码通过，视频",v["duration"],"音频",a["duration"],"秒，1270 帧时间戳通过，AAC 包载荷哈希和时间戳一致",len(original["packets"]))
 print("原片与输出帧区间（含入不含出）",spans)
 print("字幕与 v02 一致，27 条无重叠且未越界。")
-folder=Path("核验")
+folder=OUTPUT_ROOT/"核验"
 folder.mkdir(exist_ok=True)
 moments=[1,2.3,2.62,5.4,6.54,8.3,10,12.65,13.78,15.2,17,17.8,19.2,20.9,22.16,23.4,24.4,26.7,28.8,31.5,33.22,33.6,34.35,35.8,37.48,39,41.6,43.43]
 sets={"分镜":[round(t*fps) for t in moments],"剪点":[873,874,875,876,1233,1234,1235,1236]}

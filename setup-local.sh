@@ -11,6 +11,11 @@ ASSET_LIBRARY_ROOT=${ASSET_LIBRARY_ROOT:-$WORKSPACE_ROOT/资产库}
 SHOWS_ROOT=${VIDEO_SHOWS_ROOT:-$WORKSPACE_ROOT/节目}
 ANIMATION_ROOT=$ROOT/animation
 LOCAL_TOOLS_ROOT=${VIDEO_LOCAL_TOOLS:-$ASSET_LIBRARY_ROOT/.local}
+ANIMATION_LOCAL_ROOT=${VIDEO_ANIMATION_LOCAL_ROOT:-$LOCAL_TOOLS_ROOT/animation}
+ANIMATION_NODE_MODULES=$ANIMATION_LOCAL_ROOT/node_modules
+ANIMATION_HOME=$ANIMATION_LOCAL_ROOT/home
+ANIMATION_TMP=$ANIMATION_LOCAL_ROOT/tmp
+ANIMATION_NPM_CACHE=$ANIMATION_LOCAL_ROOT/npm-cache
 WHISPER_MODEL=${WHISPER_MODEL_PATH:-$LOCAL_TOOLS_ROOT/ggml-small-q5_1.bin}
 F5_ROOT=${F5_TTS_ROOT:-$LOCAL_TOOLS_ROOT/f5-tts}
 F5_HF_HOME=${F5_HF_HOME:-$LOCAL_TOOLS_ROOT/huggingface}
@@ -71,28 +76,30 @@ if [ ! -f "$ANIMATION_ROOT/package-lock.json" ]; then
   note_missing "animation/package-lock.json" "$ANIMATION_ROOT" \
     "从完整仓库重新克隆，或恢复 animation/package-lock.json"
 else
-  if [ ! -x "$ANIMATION_ROOT/node_modules/.bin/hyperframes" ] || \
-     [ ! -f "$ANIMATION_ROOT/node_modules/gsap/dist/gsap.min.js" ]; then
+  mkdir -p "$ANIMATION_LOCAL_ROOT"
+  cp "$ANIMATION_ROOT/package.json" "$ANIMATION_ROOT/package-lock.json" "$ANIMATION_LOCAL_ROOT/"
+  if [ ! -x "$ANIMATION_NODE_MODULES/.bin/hyperframes" ] || \
+     [ ! -f "$ANIMATION_NODE_MODULES/gsap/dist/gsap.min.js" ]; then
     if command -v npm >/dev/null 2>&1; then
-      mkdir -p "$ANIMATION_ROOT/.home" "$ANIMATION_ROOT/.tmp" "$ANIMATION_ROOT/.npm"
+      mkdir -p "$ANIMATION_HOME" "$ANIMATION_TMP" "$ANIMATION_NPM_CACHE"
       echo "准备动画依赖: npm ci --ignore-scripts --no-audit --no-fund"
       (
-        cd "$ANIMATION_ROOT"
-        HOME="$ANIMATION_ROOT/.home" TMPDIR="$ANIMATION_ROOT/.tmp" \
-          npm_config_cache="$ANIMATION_ROOT/.npm" \
+        cd "$ANIMATION_LOCAL_ROOT"
+        HOME="$ANIMATION_HOME" TMPDIR="$ANIMATION_TMP" \
+          npm_config_cache="$ANIMATION_NPM_CACHE" \
           npm ci --ignore-scripts --no-audit --no-fund
-      ) || note_missing "animation/node_modules" "$ANIMATION_ROOT/package-lock.json" \
-        "检查 npm 网络或缓存后重试: (cd animation && npm ci --ignore-scripts --no-audit --no-fund)"
+      ) || note_missing "动画依赖" "$ANIMATION_NODE_MODULES" \
+        "检查 npm 网络或缓存后重试: $0 $MODE"
     else
       note_missing "npm" "$PATH" "安装 Node.js/npm 后重试: $0 $MODE"
     fi
   fi
-  [ -x "$ANIMATION_ROOT/node_modules/.bin/hyperframes" ] || \
-    note_missing "HyperFrames" "$ANIMATION_ROOT/node_modules/.bin/hyperframes" \
-      "运行: (cd animation && npm ci --ignore-scripts --no-audit --no-fund)"
-  [ -f "$ANIMATION_ROOT/node_modules/gsap/dist/gsap.min.js" ] || \
-    note_missing "GSAP" "$ANIMATION_ROOT/node_modules/gsap/dist/gsap.min.js" \
-      "运行: (cd animation && npm ci --ignore-scripts --no-audit --no-fund)"
+  [ -x "$ANIMATION_NODE_MODULES/.bin/hyperframes" ] || \
+    note_missing "HyperFrames" "$ANIMATION_NODE_MODULES/.bin/hyperframes" \
+      "运行: $0 $MODE"
+  [ -f "$ANIMATION_NODE_MODULES/gsap/dist/gsap.min.js" ] || \
+    note_missing "GSAP" "$ANIMATION_NODE_MODULES/gsap/dist/gsap.min.js" \
+      "运行: $0 $MODE"
 fi
 
 "$PYTHON_BIN" -c 'import PIL' >/dev/null 2>&1 || {
@@ -220,5 +227,5 @@ if [ "$missing" -gt 0 ]; then
 fi
 
 printf '本地初始化完成 (%s)\n工作区: %s\n资产库: %s\n节目: %s\n动画依赖: %s\nPython: %s\nuv 缓存: %s\n' \
-  "$MODE" "$WORKSPACE_ROOT" "$ASSET_LIBRARY_ROOT" "$SHOWS_ROOT" "$ANIMATION_ROOT/node_modules" "$PYTHON_BIN" "$UV_CACHE_DIR"
+  "$MODE" "$WORKSPACE_ROOT" "$ASSET_LIBRARY_ROOT" "$SHOWS_ROOT" "$ANIMATION_NODE_MODULES" "$PYTHON_BIN" "$UV_CACHE_DIR"
 printf '共享工具目录: %s\nF5-TTS 环境: %s\nBlender CLI: %s\n' "$LOCAL_TOOLS_ROOT" "$F5_ROOT" "$BLENDER_BIN"

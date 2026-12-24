@@ -22,7 +22,7 @@ export VIDEO_SHOWS_ROOT="$VIDEO_WORKSPACE_ROOT/节目"
 ./build.sh
 ```
 
-首次准备依赖可能需要网络。初始化创建缺少的外部目录，按锁文件准备依赖。视频脚本使用仓库内 `.local/.venv`，所有外部 CLI、模型和 F5-TTS 环境统一放在外部 `资产库/.local`。`full-init` 会下载 F5-TTS 模型、Vocos 和项目级 Blender CLI，模型不会写入用户全局缓存。动画依赖缺失时用 `animation/.npm` 缓存执行 `npm ci --ignore-scripts --no-audit --no-fund`。代码构建不需要生产素材，检查成功后仍需留意缺项提示。脚本会拒绝把 `资产库` 或 `节目` 放进自动化仓库。
+首次准备依赖可能需要网络。初始化创建缺少的外部目录，按锁文件准备依赖。视频脚本使用仓库内 `.local/.venv`，所有外部 CLI、模型、F5-TTS 和动画依赖统一放在外部 `资产库/.local`。`full-init` 会下载 F5-TTS 模型、Vocos 和项目级 Blender CLI，模型不会写入用户全局缓存。动画依赖使用 `资产库/.local/animation/npm-cache` 缓存，依赖本体位于 `资产库/.local/animation/node_modules`。代码构建不需要生产素材，检查成功后仍需留意缺项提示。脚本会拒绝把 `资产库` 或 `节目` 放进自动化仓库。
 
 F5-TTS 是默认人声合成入口，适合当前内部培训审片。参考音频、参考文本、目标文本文件和输出目录按顺序传入：
 
@@ -34,7 +34,7 @@ F5-TTS 是默认人声合成入口，适合当前内部培训审片。参考音�
 
 当前基础模型权重按 CC-BY-NC 使用，仅用于内部培训。
 
-外部工具统一位于 `资产库/.local`。项目级 `blender-cli` 技能位于 `.agents/skills/blender-cli/SKILL.md`，随仓库提交，不安装到 Agent 全局技能目录。
+外部工具统一位于 `资产库/.local`。项目级技能统一位于 `.agents/skills/`，随仓库提交，不安装到 Agent 全局技能目录。动画依赖和缓存位于 `资产库/.local/animation`，仓库只保留 package 清单和动画源码。
 
 ## 新建制作单
 

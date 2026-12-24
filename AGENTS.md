@@ -12,7 +12,7 @@
 - `scripts/` 保存资产检索、锁定、粗剪和音频处理脚本。
 - `templates/` 保存制作单模板。
 - `tests/` 保存自动化测试。
-- `animation/` 保存可复用的动画工程源码，不保存渲染缓存或节目成片。
+- `animation/` 保存可复用的动画工程源码，不保存渲染缓存或节目成片。HyperFrames、GSAP、npm 缓存、临时 HOME 和渲染中间文件统一放在外部 `资产库/.local/animation`。
 - `runtime/manifest.json` 记录工作区迁移边界。
 
 ## 首次操作

@@ -9,12 +9,6 @@ __pycache__/
 .cache/
 .python/
 node_modules/
-animation/.tmp/
-animation/.home/
-animation/.npm/
-animation/node_modules/
-animation/交付/
-animation/核验/
 
 # Local rendering state and media outputs
 animation/scene/.hyperframes/
