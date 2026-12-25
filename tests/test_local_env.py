@@ -11,10 +11,10 @@ LOCAL = ROOT / ".local"
 
 class LocalEnvironmentTest(unittest.TestCase):
     def test_interpreter_and_cache_are_project_local(self):
-        # uv venv may symlink its interpreter to uv's managed runtime.
-        interpreter = Path(sys.executable)
+        # 统一目录别名，保留虚拟环境中指向 uv 运行时的解释器链接。
+        interpreter_dir = Path(sys.executable).parent.resolve()
         cache = Path(os.environ.get("UV_CACHE_DIR", "")).resolve()
-        self.assertTrue(interpreter.is_relative_to(LOCAL / ".venv"))
+        self.assertTrue(interpreter_dir.is_relative_to(LOCAL / ".venv"))
         self.assertTrue(cache.is_relative_to(LOCAL))
 
 
