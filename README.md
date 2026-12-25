@@ -22,7 +22,9 @@ export VIDEO_SHOWS_ROOT="$VIDEO_WORKSPACE_ROOT/节目"
 ./build.sh
 ```
 
-首次准备依赖可能需要网络。初始化创建缺少的外部目录，按锁文件准备依赖。视频脚本使用仓库内 `.local/.venv`，所有外部 CLI、模型、F5-TTS 和动画依赖统一放在外部 `资产库/.local`。`full-init` 会下载 F5-TTS 模型、Vocos 和项目级 Blender CLI，模型不会写入用户全局缓存。动画依赖使用 `资产库/.local/animation/npm-cache` 缓存，依赖本体位于 `资产库/.local/animation/node_modules`。代码构建不需要生产素材，检查成功后仍需留意缺项提示。脚本会拒绝把 `资产库` 或 `节目` 放进自动化仓库。
+两种初始化都会创建外部 `节目/`、`资产库/品牌/`、`原始素材/`、`生成素材/`、`模板/` 等目录。新库从空的 `清单.json`、`索引.md` 和 `.local/catalog.sqlite3` 开始，重复初始化保留已有登记。已有索引却缺清单时须先恢复原清单。脚本会拒绝把资产库或节目放进自动化仓库。
+
+首次准备依赖可能需要网络。视频脚本使用仓库内 `.local/.venv`，外部 CLI、模型、F5-TTS 和动画依赖统一放在外部 `资产库/.local`。`full-init` 会下载 F5-TTS 模型、Vocos 和项目级 Blender CLI，模型不会写入用户全局缓存。动画依赖使用 `资产库/.local/animation/npm-cache` 缓存，依赖本体位于 `资产库/.local/animation/node_modules`。代码构建不需要生产素材，检查成功后仍需留意缺项提示。
 
 F5-TTS 是默认人声合成入口，适合当前内部培训审片。参考音频、参考文本、目标文本文件和输出目录按顺序传入：
 
@@ -40,14 +42,14 @@ F5-TTS 是默认人声合成入口，适合当前内部培训审片。参考音�
 
 ```sh
 show="${VIDEO_SHOWS_ROOT:-${VIDEO_WORKSPACE_ROOT:-..}/节目}/2026-01-01-示例议题"
-mkdir "$show" && cp templates/制作单模板.md "$show/制作单.md"
+mkdir "$show" && mkdir "$show/原片" "$show/工程" "$show/交付" && cp templates/制作单模板.md "$show/制作单.md"
 ```
 
 目录已存在时停止新建，核对已有文件。各阶段的输出和返修规则见[制作流程](docs/制作流程.md)。
 
 ## 接入素材与验证
 
-接入外部资产库的 `清单.json`、索引和登记文件。粗剪需要在 `资产库/.local/` 或 `VIDEO_LOCAL_TOOLS` 指定的目录中备齐 FFmpeg、ffprobe、whisper-cli 和 `ggml-small-q5_1.bin`。初始化不会生成这些文件。
+新资产按[资产管理规范](docs/资产管理规范.md)登记。续作接入原清单及登记文件。粗剪需要在 `资产库/.local/` 或 `VIDEO_LOCAL_TOOLS` 指定的目录中备齐 FFmpeg、ffprobe、whisper-cli 和 `ggml-small-q5_1.bin`。初始化不会生成这些文件。
 
 ```sh
 ./setup-local.sh full-init
@@ -55,8 +57,24 @@ mkdir "$show" && cp templates/制作单模板.md "$show/制作单.md"
 ```
 
 - 初始化缺项时按提示检查搜索路径，完整模式缺项退出码为 2。资产检索和锁定见[资产管理规范](docs/资产管理规范.md)。
-- `./build.sh full-init` 包含资产检查和单测。使用默认相邻目录的无远端本地仓库还可以运行 `./verify.sh` 检查迁移结构、缓存和 Git 配置。
+- `./build.sh full-init` 包含资产检查和单测。`./verify.sh` 还检查仓库结构、Git 跟踪文件和脚本路径。
 - `./animation/render.sh` 只渲染[指定动画样例](docs/动画制作规范.md)。新节目使用自己的工程，按[审片验收规范](docs/审片验收规范.md)核对实际输出。仓库构建结果不能代替成片验收。
+
+## 每期锁定与验收
+
+建单后先按品牌、用途和画幅检索，优先复用或改参。新增可复用素材先入库，一次性素材在分镜说明原因。按[分镜和实际用料示例](docs/资产管理规范.md)准备文件，以下命令分阶段执行。
+
+```sh
+python_bin=./.local/.venv/bin/python
+# 渲染前锁定已填好的分镜
+"$python_bin" scripts/catalog.py lock "$show/工程/分镜-v01.json"
+# 按实际加载的文件写完使用记录后，核对登记、版本和用料
+"$python_bin" scripts/catalog.py audit "$show"
+# 交付前复查资产，探测并完整解码同版 MP4
+./check.sh program "$show"
+```
+
+验收默认读取制作单的当前版本。复查历史版本可追加 `--version v01`。验收只读，不补锁、不安装模型。人工核对品牌、字幕、声音和剪点后再填写审片结论。
 
 ## 仓库边界
 

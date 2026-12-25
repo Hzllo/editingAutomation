@@ -25,20 +25,6 @@ BLENDER_ROOT=$LOCAL_TOOLS_ROOT/blender-$BLENDER_VERSION
 BLENDER_BIN=${BLENDER_BIN:-$LOCAL_TOOLS_ROOT/blender}
 MODE=${1:-simple-init}
 
-path_inside_repo() {
-  case "$1" in
-    "$ROOT"|"$ROOT"/*) return 0 ;;
-    *) return 1 ;;
-  esac
-}
-
-for external_path in "$WORKSPACE_ROOT" "$ASSET_LIBRARY_ROOT" "$SHOWS_ROOT"; do
-  if path_inside_repo "$external_path"; then
-    echo "外部工作区不能位于自动化仓库内: $external_path" >&2
-    exit 64
-  fi
-done
-
 case "$MODE" in
   simple-init|full-init) ;;
   *)
@@ -46,11 +32,6 @@ case "$MODE" in
     exit 64
     ;;
 esac
-
-mkdir -p "$ASSET_LIBRARY_ROOT" "$ASSET_LIBRARY_ROOT/.local" \
-  "$ASSET_LIBRARY_ROOT/生成素材" "$ASSET_LIBRARY_ROOT/音频" \
-  "$ASSET_LIBRARY_ROOT/参考" "$ASSET_LIBRARY_ROOT/模板" "$ASSET_LIBRARY_ROOT/脚本" \
-  "$ASSET_LIBRARY_ROOT/音频/人声预设" "$LOCAL_TOOLS_ROOT" "$SHOWS_ROOT"
 
 command -v uv >/dev/null 2>&1 || {
   echo '缺少 uv，请先安装 uv；不会回退到系统 Python' >&2
@@ -61,6 +42,12 @@ UV_PROJECT_ENVIRONMENT="$VENV" UV_CACHE_DIR="$UV_CACHE_DIR" \
   uv sync --project "$ROOT" --python "${VIDEO_PYTHON_VERSION:-3.12}" --no-dev
 PYTHON_BIN=$VENV/bin/python
 [ -x "$PYTHON_BIN" ] || { echo "uv 未创建项目解释器: $PYTHON_BIN" >&2; exit 1; }
+
+ASSET_LIBRARY_ROOT="$ASSET_LIBRARY_ROOT" "$PYTHON_BIN" "$ROOT/scripts/catalog.py" init
+mkdir -p "$ASSET_LIBRARY_ROOT/品牌" "$ASSET_LIBRARY_ROOT/原始素材" \
+  "$ASSET_LIBRARY_ROOT/生成素材" "$ASSET_LIBRARY_ROOT/音频/人声预设" \
+  "$ASSET_LIBRARY_ROOT/参考" "$ASSET_LIBRARY_ROOT/模板" "$ASSET_LIBRARY_ROOT/脚本" \
+  "$LOCAL_TOOLS_ROOT" "$SHOWS_ROOT"
 
 missing=0
 missing_items=''
@@ -108,8 +95,6 @@ fi
 }
 
 if [ "$MODE" = simple-init ]; then
-  [ -f "$ASSET_LIBRARY_ROOT/清单.json" ] || \
-    echo "提示: 缺少资产清单 $ASSET_LIBRARY_ROOT/清单.json；接入外部资产库后运行: $0 full-init" >&2
   tool_available ffmpeg || \
     echo "提示: 缺少 FFmpeg，搜索 $LOCAL_TOOLS_ROOT/ffmpeg 和 PATH；完整验收前请接入本地工具" >&2
   tool_available ffprobe || \
@@ -121,9 +106,6 @@ if [ "$MODE" = simple-init ]; then
 fi
 
 if [ "$MODE" = full-init ]; then
-  [ -f "$ASSET_LIBRARY_ROOT/清单.json" ] || \
-    note_missing "资产清单 清单.json" "$ASSET_LIBRARY_ROOT" \
-      "接入已登记的外部资产库后设置 ASSET_LIBRARY_ROOT，再运行: $0 full-init"
   tool_available ffmpeg || \
     note_missing "FFmpeg" "$LOCAL_TOOLS_ROOT/ffmpeg; PATH" \
       "接入包含本地 FFmpeg 的资产库，或设置 VIDEO_LOCAL_TOOLS"
